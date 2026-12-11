@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chieler.sh — Chieler Li</title>
+  <meta name="description" content="Chieler Li, Math + CS at UW-Madison. Interactive terminal portfolio: Scene / Difference, Tandem, Motion, Papershade.">
+  <meta property="og:title" content="chieler.sh — Chieler Li">
+  <meta property="og:description" content="Chieler Li, Math + CS at UW-Madison. Interactive terminal portfolio: Scene / Difference, Tandem, Motion, Papershade.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/terminal/terminal.css">
+</head>
+<body>
+  <main class="terminal" id="terminal">
+    <div class="output" id="output" role="log" aria-live="polite" aria-label="Terminal output"></div>
+
+    <form class="prompt-form" id="prompt-form" autocomplete="off">
+      <label class="prompt-label" id="prompt-label" for="prompt-input"></label>
+      <input
+        id="prompt-input"
+        class="prompt-input"
+        type="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="send"
+        aria-label="Terminal command input"
+      >
+    </form>
+  </main>
+
+  <div class="viewer-modal" id="viewer-modal" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+    <div class="viewer-backdrop" data-backdrop></div>
+    <div class="viewer-dialog">
+      <header class="viewer-bar">
+        <span class="viewer-title" id="viewer-title"></span>
+        <nav class="viewer-links" id="viewer-links" aria-label="Project links"></nav>
+        <button type="button" class="viewer-close" id="viewer-close" aria-label="Close viewer">[esc] close</button>
+      </header>
+      <div class="viewer-body" id="viewer-body"></div>
+    </div>
+  </div>
+
+  <div class="paper" id="paper-layer" aria-hidden="true"></div>
+  <div class="flash" id="flash-layer" aria-hidden="true"></div>
+  <div class="paper-pill" id="paper-pill" role="region" aria-label="Papershade controls" hidden>
+    <span class="paper-pill-label">papershade: on</span>
+    <span class="paper-pill-sep" aria-hidden="true">·</span>
+    <button type="button" class="paper-pill-toggle" data-action="toggle-papershade">off</button>
+    <span class="paper-pill-sep" aria-hidden="true">·</span>
+    <a class="paper-pill-dmg" href="https://github.com/Chieler/PaperShade/raw/main/Papershade.dmg" target="_blank" rel="noopener noreferrer">.dmg</a>
+  </div>
+
+  <script type="module" src="assets/terminal/main.js"></script>
+</body>
+</html>
