@@ -30,7 +30,6 @@ const viewers = createViewerManager({
 
 let cwd = HOME;
 let hasInteracted = false;
-let hasLaunched = false;
 const history = [];
 let historyIndex = -1;
 let historyDraft = '';
@@ -115,6 +114,18 @@ function renderBlock(block) {
           item.nodeType === 'dir' ? 'tok-dir' : item.executable ? 'tok-exec' : 'tok-file';
         const btn = makeTokenButton(displayName, item.command, tokClass);
 
+        const absPath =
+          block.cwd === '/' ? `/${item.name}` : `${block.cwd ?? HOME}/${item.name}`;
+        const absRef = formatPromptPath(absPath);
+        const absCmd =
+          item.nodeType === 'dir'
+            ? `cd ${absRef}`
+            : item.executable
+              ? absRef
+              : `cat ${absRef}`;
+        btn.dataset.originCwd = block.cwd ?? HOME;
+        btn.dataset.absCmd = absCmd;
+
         if (block.detailed) {
           const perms =
             item.nodeType === 'dir'
@@ -132,10 +143,12 @@ function renderBlock(block) {
           wrap.append(row);
         } else {
           const showDirNudge = !hasInteracted && item.name === 'scene-difference';
-          const showLaunchNudge = !hasLaunched && item.name === 'launch.sh' && item.executable;
+          const showLaunchNudge = item.name === 'launch.sh' && item.executable;
           if (showDirNudge || showLaunchNudge) {
             const callout = el('span', 'entry-callout');
             const nudge = makeTokenButton('<- click me', item.command, 'click-nudge');
+            nudge.dataset.originCwd = block.cwd ?? HOME;
+            nudge.dataset.absCmd = absCmd;
             nudge.dataset.stage = showDirNudge ? 'dir' : 'launch';
             callout.append(btn, nudge);
             wrap.append(callout);
@@ -254,10 +267,6 @@ function runCommand(rawCmd, opts = {}) {
       window.open(result.intent.url, '_blank', 'noopener,noreferrer');
     }
   } else if (result.intent?.type === 'launch') {
-    if (!hasLaunched) {
-      hasLaunched = true;
-      outputEl.querySelectorAll('.click-nudge[data-stage="launch"]').forEach((n) => n.remove());
-    }
     const launched = viewers.launch(result.intent.project);
     if (launched?.mode === 'papershade') {
       if (launched.active) {
@@ -288,7 +297,11 @@ outputEl.addEventListener('click', (e) => {
   const btn = e.target.closest('button.tok[data-cmd]');
   if (!btn) return;
   e.stopPropagation();
-  runCommand(btn.dataset.cmd);
+  const cmd =
+    btn.dataset.absCmd && btn.dataset.originCwd && btn.dataset.originCwd !== cwd
+      ? btn.dataset.absCmd
+      : btn.dataset.cmd;
+  runCommand(cmd);
   if (!viewers.isOpen()) {
     promptInput.focus();
   }
