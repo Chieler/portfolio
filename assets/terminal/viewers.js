@@ -40,6 +40,9 @@ function htmlEl(tag, attrs = {}, children = []) {
     if (value === undefined || value === null || value === false) continue;
     if (value === true) {
       node.setAttribute(key, '');
+      if (key === 'muted' && tag === 'video') {
+        node.muted = true;
+      }
     } else if (key === 'className') {
       node.className = value;
     } else if (key === 'textContent') {
@@ -169,6 +172,8 @@ function buildSceneDifferenceViewer(bodyEl) {
     playsinline: true,
     preload: 'none',
   });
+  beforeVideo.muted = true;
+  afterVideo.muted = true;
   const videoEls = [beforeVideo, afterVideo];
 
   const videosWrap = htmlEl('div', { className: 'videos', id: 'videos', hidden: true }, [
@@ -705,10 +710,17 @@ export function createViewerManager(els) {
           if (!motionScriptPromise) {
             motionScriptPromise = loadScriptOnce(MOTION_SCRIPT_SRC)
               .then(() => {
-                motionScriptLoaded = true;
+                const routeBase = motionWrapper?.querySelector('#motion-route-base');
+                if (motionWrapper?.isConnected && routeBase?.getAttribute('d')) {
+                  motionScriptLoaded = true;
+                } else {
+                  motionScriptPromise = null;
+                  document.querySelector(`script[src="${MOTION_SCRIPT_SRC}"]`)?.remove();
+                }
               })
               .catch((err) => {
                 motionScriptPromise = null;
+                document.querySelector(`script[src="${MOTION_SCRIPT_SRC}"]`)?.remove();
                 throw err;
               });
           }
@@ -823,7 +835,7 @@ export function createViewerManager(els) {
       if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) {
         e.preventDefault();
         first.focus();
       }

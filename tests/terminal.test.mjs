@@ -204,6 +204,25 @@ describe('shell.js', () => {
     assert.ok(dirRes.blocks[0].text.includes('Is a directory'));
   });
 
+  it('emits valid tilde-based hint commands when reading another project README.md from a non-home directory', () => {
+    const startCwd = `${HOME}/scene-difference`;
+    const res = executeCommand('cat ~/motion/README.md', { cwd: startCwd });
+    assert.equal(res.blocks[0].type, 'pre');
+    assert.ok(res.blocks[0].text.includes('Street Grid Routing'));
+
+    const hint = res.blocks.find(b => b.type === 'hint');
+    assert.ok(hint, 'expected hint block');
+    const cmds = hint.parts.filter(p => typeof p === 'object' && typeof p.cmd === 'string').map(p => p.cmd);
+    assert.deepEqual(cmds, ['~/motion/launch.sh', 'cd ~/motion']);
+
+    const launchRes = executeCommand(cmds[0], { cwd: startCwd });
+    assert.deepEqual(launchRes.intent, { type: 'launch', project: 'motion' });
+
+    const cdRes = executeCommand(cmds[1], { cwd: startCwd });
+    assert.equal(cdRes.cwd, `${HOME}/motion`);
+    assert.equal(cdRes.blocks.some(b => b.tone === 'error'), false);
+  });
+
   it('launches projects via ./launch.sh, bash launch.sh, and relative paths, and rejects non-executables', () => {
     const launchMotion = executeCommand('./launch.sh', { cwd: `${HOME}/motion` });
     assert.deepEqual(launchMotion.intent, { type: 'launch', project: 'motion' });

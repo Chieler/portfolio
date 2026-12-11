@@ -317,13 +317,23 @@ function handleCat(args, cwd) {
             ' to view other projects',
           ]),
         );
-      } else {
+      } else if (cwd === HOME) {
         blocks.push(
           hintBlock([
             'run ',
             { cmd: `./${projectId}/launch.sh` },
             ' to launch the interactive viewer, or ',
             { cmd: `cd ${projectId}` },
+            ' to enter the directory',
+          ]),
+        );
+      } else {
+        blocks.push(
+          hintBlock([
+            'run ',
+            { cmd: `~/${projectId}/launch.sh` },
+            ' to launch the interactive viewer, or ',
+            { cmd: `cd ~/${projectId}` },
             ' to enter the directory',
           ]),
         );

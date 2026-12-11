@@ -229,7 +229,11 @@ function runCommand(rawCmd, opts = {}) {
   updatePromptLabel();
 
   if (result.intent?.type === 'openUrl') {
-    window.open(result.intent.url, '_blank', 'noopener,noreferrer');
+    if (result.intent.url.startsWith('mailto:')) {
+      window.location.href = result.intent.url;
+    } else {
+      window.open(result.intent.url, '_blank', 'noopener,noreferrer');
+    }
   } else if (result.intent?.type === 'launch') {
     const launched = viewers.launch(result.intent.project);
     if (launched?.mode === 'papershade') {
@@ -300,7 +304,7 @@ promptInput.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.key === 'Tab') {
+  if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
     e.preventDefault();
     const { completed, candidates } = autocomplete(promptInput.value, cwd);
     if (completed !== promptInput.value) {
