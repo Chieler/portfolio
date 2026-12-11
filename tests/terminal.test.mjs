@@ -15,6 +15,14 @@ import {
   executeCommand,
   autocomplete,
 } from '../assets/terminal/shell.js';
+import {
+  DESKTOP_BANNER,
+  MOBILE_BANNER,
+  BOOT_LINES,
+  getBannerForWidth,
+  getBioLines,
+  runBoot,
+} from '../assets/terminal/boot.js';
 
 describe('fs.js', () => {
   it('resolves ~, ., .., relative, trailing slashes, and clamps at /', () => {
@@ -299,5 +307,161 @@ describe('shell.js', () => {
       completed: '  whoami ',
       candidates: ['whoami'],
     });
+  });
+});
+
+describe('boot.js', () => {
+  it('defines crisp responsive banners within desktop (<= 64) and mobile (<= 34) line widths', () => {
+    assert.equal(typeof DESKTOP_BANNER, 'string');
+    assert.equal(typeof MOBILE_BANNER, 'string');
+
+    const desktopLines = DESKTOP_BANNER.split('\n');
+    const mobileLines = MOBILE_BANNER.split('\n');
+    assert.ok(desktopLines.length >= 3, 'DESKTOP_BANNER should be multi-line');
+    assert.ok(mobileLines.length >= 2, 'MOBILE_BANNER should be multi-line');
+
+    for (const line of desktopLines) {
+      assert.ok(line.length <= 64, `DESKTOP_BANNER line exceeds 64 chars (${line.length}): ${line}`);
+    }
+    for (const line of mobileLines) {
+      assert.ok(line.length <= 34, `MOBILE_BANNER line exceeds 34 chars (${line.length}): ${line}`);
+    }
+
+    assert.equal(getBannerForWidth(1200), DESKTOP_BANNER);
+    assert.equal(getBannerForWidth(640), DESKTOP_BANNER);
+    assert.equal(getBannerForWidth(639), MOBILE_BANNER);
+    assert.equal(getBannerForWidth(390), MOBILE_BANNER);
+  });
+
+  it('exports concise boot lines and bio copy matching fs.js', () => {
+    assert.ok(Array.isArray(BOOT_LINES));
+    assert.ok(BOOT_LINES.length >= 3 && BOOT_LINES.length <= 4);
+    for (const line of BOOT_LINES) {
+      assert.equal(typeof line, 'string');
+      assert.ok(line.trim().length > 0);
+    }
+
+    const bio = getBioLines();
+    assert.equal(bio.role, 'Junior · Math, CS · UW-Madison');
+    assert.equal(
+      bio.tagline,
+      'I like building tools that touch the physical world — rooms, terminal panes, street grids, and displays.',
+    );
+    assert.deepEqual(bio.links, [
+      LINKS.github,
+      LINKS.linkedin,
+      LINKS.email,
+      LINKS.resume,
+    ]);
+  });
+
+  it('runBoot completes immediately with reducedMotion: true and invokes callbacks once', async () => {
+    const bootLines = [];
+    const banners = [];
+    let doneCount = 0;
+
+    const start = Date.now();
+    await runBoot(
+      {
+        onBootLine: line => bootLines.push(line),
+        onBanner: (ascii, bio) => banners.push({ ascii, bio }),
+        onDone: () => {
+          doneCount += 1;
+        },
+      },
+      { reducedMotion: true, width: 1200 },
+    );
+    const elapsed = Date.now() - start;
+
+    assert.ok(elapsed < 100, `expected immediate completion, took ${elapsed}ms`);
+    assert.deepEqual(bootLines, [...BOOT_LINES]);
+    assert.equal(banners.length, 1);
+    assert.equal(banners[0].ascii, DESKTOP_BANNER);
+    assert.deepEqual(banners[0].bio, getBioLines());
+    assert.equal(doneCount, 1);
+
+    const mobileBanners = [];
+    let mobileDone = 0;
+    await runBoot(
+      {
+        onBootLine: () => {},
+        onBanner: ascii => mobileBanners.push(ascii),
+        onDone: () => {
+          mobileDone += 1;
+        },
+      },
+      { reducedMotion: true, width: 390 },
+    );
+    assert.deepEqual(mobileBanners, [MOBILE_BANNER]);
+    assert.equal(mobileDone, 1);
+  });
+
+  it('runBoot aborts cleanly via AbortController without hanging and still calls onBanner and onDone', async () => {
+    const controller = new AbortController();
+    const bootLines = [];
+    const banners = [];
+    let doneCount = 0;
+
+    const timer = setTimeout(() => controller.abort(), 15);
+    const start = Date.now();
+    await runBoot(
+      {
+        onBootLine: line => bootLines.push(line),
+        onBanner: (ascii, bio) => banners.push({ ascii, bio }),
+        onDone: () => {
+          doneCount += 1;
+        },
+      },
+      { width: 1200, signal: controller.signal },
+    );
+    clearTimeout(timer);
+    const elapsed = Date.now() - start;
+
+    assert.ok(elapsed < 120, `expected early abort, took ${elapsed}ms`);
+    assert.ok(bootLines.length >= 1 && bootLines.length < BOOT_LINES.length);
+    assert.equal(banners.length, 1);
+    assert.equal(banners[0].ascii, DESKTOP_BANNER);
+    assert.equal(doneCount, 1);
+
+    // Pre-aborted signal also completes cleanly without hanging
+    const preAborted = new AbortController();
+    preAborted.abort();
+    const preLines = [];
+    const preBanners = [];
+    let preDone = 0;
+    await runBoot(
+      {
+        onBootLine: line => preLines.push(line),
+        onBanner: ascii => preBanners.push(ascii),
+        onDone: () => {
+          preDone += 1;
+        },
+      },
+      { width: 390, signal: preAborted.signal },
+    );
+    assert.deepEqual(preLines, []);
+    assert.deepEqual(preBanners, [MOBILE_BANNER]);
+    assert.equal(preDone, 1);
+  });
+
+  it('runBoot streams all boot lines sequentially when not aborted or reduced-motion', async () => {
+    const bootLines = [];
+    const banners = [];
+    let doneCount = 0;
+
+    await runBoot(
+      {
+        onBootLine: line => bootLines.push(line),
+        onBanner: ascii => banners.push(ascii),
+        onDone: () => {
+          doneCount += 1;
+        },
+      },
+      { width: 1200 },
+    );
+
+    assert.deepEqual(bootLines, [...BOOT_LINES]);
+    assert.deepEqual(banners, [DESKTOP_BANNER]);
+    assert.equal(doneCount, 1);
   });
 });
