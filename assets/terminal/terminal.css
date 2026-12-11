@@ -7,6 +7,7 @@
   --dim: #73907a;
   --dir: #86efac;
   --lime: #4ade80;
+  --blue: #60a5fa;
   --ok: #4ade80;
   --err: #f87171;
   --warn: #facc15;
@@ -137,7 +138,7 @@ a {
 
 .ascii-banner {
   margin: 0 0 14px;
-  color: var(--lime);
+  color: var(--blue);
   font-family: var(--mono);
   font-size: clamp(9px, 1.35vw, 13px);
   line-height: 1.22;
