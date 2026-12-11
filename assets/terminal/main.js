@@ -29,7 +29,6 @@ const viewers = createViewerManager({
 });
 
 let cwd = HOME;
-let hasInteracted = false;
 const history = [];
 let historyIndex = -1;
 let historyDraft = '';
@@ -142,14 +141,12 @@ function renderBlock(block) {
           );
           wrap.append(row);
         } else {
-          const showDirNudge = !hasInteracted && item.name === 'scene-difference';
           const showLaunchNudge = item.name === 'launch.sh' && item.executable;
-          if (showDirNudge || showLaunchNudge) {
+          if (showLaunchNudge) {
             const callout = el('span', 'entry-callout');
-            const nudge = makeTokenButton('<- click me', item.command, 'click-nudge');
+            const nudge = makeTokenButton('← run', item.command, 'click-nudge');
             nudge.dataset.originCwd = block.cwd ?? HOME;
             nudge.dataset.absCmd = absCmd;
-            nudge.dataset.stage = showDirNudge ? 'dir' : 'launch';
             callout.append(btn, nudge);
             wrap.append(callout);
           } else {
@@ -229,14 +226,8 @@ function runCommand(rawCmd, opts = {}) {
 
   echoPrompt(cmd);
 
-  if (!opts.skipHistory) {
-    if (!hasInteracted) {
-      hasInteracted = true;
-      outputEl.querySelectorAll('.click-nudge[data-stage="dir"]').forEach((n) => n.remove());
-    }
-    if (history[history.length - 1] !== cmd) {
-      history.push(cmd);
-    }
+  if (!opts.skipHistory && history[history.length - 1] !== cmd) {
+    history.push(cmd);
   }
   historyIndex = -1;
   historyDraft = '';

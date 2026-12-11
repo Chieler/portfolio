@@ -247,21 +247,22 @@ a {
 .entry-callout {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .tok.click-nudge {
-  color: var(--blue);
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 2px 4px;
-  opacity: 0.9;
-  animation: nudgeLeft 1.6s ease-in-out infinite;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  padding: 1px 4px;
+  opacity: 0.85;
+  animation: nudgeLeft 1.8s ease-in-out infinite;
 }
 
 .tok.click-nudge:hover {
-  color: #93c5fd;
-  background: rgba(96, 165, 250, 0.12);
+  color: var(--lime);
+  background: transparent;
 }
 
 @keyframes nudgeLeft {
@@ -270,7 +271,7 @@ a {
     transform: translateX(0);
   }
   50% {
-    transform: translateX(-4px);
+    transform: translateX(-3px);
   }
 }
 
