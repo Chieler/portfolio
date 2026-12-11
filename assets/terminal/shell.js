@@ -96,37 +96,17 @@ function unknownHint() {
   ]);
 }
 
-function cdHint(newCwd) {
-  if (newCwd === HOME) {
-    return hintBlock([
-      'click a directory or try ',
-      { cmd: 'cd scene-difference' },
-      ' · ',
-      { cmd: 'cat about.txt' },
-      ' · ',
-      { cmd: 'tree' },
-      ' · ',
-      { cmd: 'help' },
-    ]);
+/**
+ * Return a single calm contextual hint string for the prompt input placeholder (after `$`).
+ */
+export function getPromptHint(cwd) {
+  if (cwd === HOME) {
+    return "hint: click a directory above, or type 'cd motion' · 'help'";
   }
-  if (newCwd.startsWith(`${HOME}/`) && Object.hasOwn(PROJECTS_BY_ID, newCwd.slice(HOME.length + 1))) {
-    return hintBlock([
-      'run ',
-      { cmd: './launch.sh' },
-      ' to open the interactive demo, ',
-      { cmd: 'cat README.md' },
-      ' for details, or ',
-      { cmd: 'cd ..' },
-      ' to go back',
-    ]);
+  if (cwd.startsWith(`${HOME}/`) && Object.hasOwn(PROJECTS_BY_ID, cwd.slice(HOME.length + 1))) {
+    return "hint: click './launch.sh' to open the demo, 'cat README.md', or 'cd ..'";
   }
-  return hintBlock([
-    'try ',
-    { cmd: 'cd ~' },
-    ' to return home or ',
-    { cmd: 'ls' },
-    ' to inspect this directory',
-  ]);
+  return "hint: type 'cd ~' to return home or 'ls'";
 }
 
 function errorResult(cwd, text, withHint = false) {
@@ -270,9 +250,21 @@ function handleCd(args, cwd) {
     return errorResult(cwd, `cd: ${targetArg}: Not a directory`);
   }
 
+  const entries = listDir(targetPath) || [];
+  const items = entries.map(({ name, node: child }) => {
+    const absPath = targetPath === '/' ? `/${name}` : `${targetPath}/${name}`;
+    return {
+      name,
+      nodeType: child.type,
+      executable: Boolean(child.executable),
+      size: child.size ?? 0,
+      command: buildEntryCommand(targetPath, absPath, child),
+    };
+  });
+
   return {
     cwd: targetPath,
-    blocks: [cdHint(targetPath)],
+    blocks: items.length > 0 ? [{ type: 'entries', cwd: targetPath, detailed: false, items }] : [],
     intent: null,
   };
 }
@@ -301,47 +293,7 @@ function handleCat(args, cwd) {
     };
   }
 
-  const blocks = [{ type: 'pre', text: node.content }];
-
-  if (targetPath.startsWith(`${HOME}/`) && targetPath.endsWith('/README.md')) {
-    const rel = targetPath.slice(HOME.length + 1);
-    const projectId = rel.split('/')[0];
-    if (Object.hasOwn(PROJECTS_BY_ID, projectId)) {
-      if (cwd === `${HOME}/${projectId}`) {
-        blocks.push(
-          hintBlock([
-            'run ',
-            { cmd: './launch.sh' },
-            ' to launch the interactive viewer, or ',
-            { cmd: 'cd ..' },
-            ' to view other projects',
-          ]),
-        );
-      } else if (cwd === HOME) {
-        blocks.push(
-          hintBlock([
-            'run ',
-            { cmd: `./${projectId}/launch.sh` },
-            ' to launch the interactive viewer, or ',
-            { cmd: `cd ${projectId}` },
-            ' to enter the directory',
-          ]),
-        );
-      } else {
-        blocks.push(
-          hintBlock([
-            'run ',
-            { cmd: `~/${projectId}/launch.sh` },
-            ' to launch the interactive viewer, or ',
-            { cmd: `cd ~/${projectId}` },
-            ' to enter the directory',
-          ]),
-        );
-      }
-    }
-  }
-
-  return { cwd, blocks, intent: null };
+  return { cwd, blocks: [{ type: 'pre', text: node.content }], intent: null };
 }
 
 function handleTree(_args, cwd) {

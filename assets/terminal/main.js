@@ -3,8 +3,8 @@
  * wires boot sequence, shell engine, safe DOM rendering, keyboard shortcuts, and project viewers.
  */
 
-import { HOME, formatPromptPath } from './fs.js';
-import { executeCommand, autocomplete } from './shell.js';
+import { HOME, PROJECTS, formatPromptPath } from './fs.js';
+import { executeCommand, autocomplete, getPromptHint } from './shell.js';
 import { runBoot } from './boot.js';
 import { createViewerManager } from './viewers.js';
 
@@ -53,6 +53,7 @@ function buildPromptFragment(path) {
 
 function updatePromptLabel() {
   promptLabel.replaceChildren(buildPromptFragment(cwd));
+  promptInput.placeholder = getPromptHint(cwd);
 }
 
 function scrollToBottom() {
@@ -237,10 +238,20 @@ function runCommand(rawCmd, opts = {}) {
   } else if (result.intent?.type === 'launch') {
     const launched = viewers.launch(result.intent.project);
     if (launched?.mode === 'papershade') {
+      if (launched.active) {
+        const ps = PROJECTS.find((p) => p.id === 'papershade');
+        if (ps) {
+          renderBlock({
+            type: 'text',
+            text: `${ps.name} — ${ps.tagline}\n${ps.summary}\n${ps.stack}`,
+            tone: 'dim',
+          });
+        }
+      }
       renderBlock({
         type: 'text',
         text: launched.active
-          ? 'papershade: ON — matte paper shader active'
+          ? 'papershade: ON — matte paper shader active (click "off" in the bottom-right corner or run ./launch.sh again to disable)'
           : 'papershade: OFF — stock display restored',
         tone: launched.active ? 'success' : 'dim',
       });
@@ -385,19 +396,6 @@ runBoot(
       document.removeEventListener('pointerdown', skipBoot);
 
       runCommand('ls', { skipHistory: true });
-      renderBlock({
-        type: 'hint',
-        parts: [
-          'click a directory or try ',
-          { cmd: 'cd scene-difference' },
-          ' · ',
-          { cmd: 'cat about.txt' },
-          ' · ',
-          { cmd: 'tree' },
-          ' · ',
-          { cmd: 'help' },
-        ],
-      });
       scrollToBottom();
       promptInput.focus();
     },

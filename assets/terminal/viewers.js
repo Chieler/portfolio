@@ -658,6 +658,24 @@ export function createViewerManager(els) {
     onClose?.();
   }
 
+  function buildProjectHeader(project) {
+    const header = htmlEl('section', { className: 'viewer-desc' });
+    const headingRow = htmlEl('div', { className: 'viewer-desc-head' }, [
+      htmlEl('h2', { className: 'viewer-desc-name', textContent: project.name }),
+      htmlEl('span', { className: 'viewer-desc-tag', textContent: project.tagline }),
+    ]);
+    const summary = htmlEl('p', {
+      className: 'viewer-desc-summary',
+      textContent: project.summary,
+    });
+    const stack = htmlEl('div', {
+      className: 'viewer-desc-stack',
+      textContent: project.stack,
+    });
+    header.append(headingRow, summary, stack);
+    return header;
+  }
+
   function openModal(project) {
     if (open) {
       cleanupCurrent();
@@ -678,7 +696,7 @@ export function createViewerManager(els) {
       );
     }
     if (bodyEl) {
-      bodyEl.replaceChildren();
+      bodyEl.replaceChildren(buildProjectHeader(project));
     }
     if (modal) {
       modal.dataset.project = project.id;

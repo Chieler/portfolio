@@ -14,6 +14,7 @@ import {
   COMMANDS,
   executeCommand,
   autocomplete,
+  getPromptHint,
 } from '../assets/terminal/shell.js';
 import {
   DESKTOP_BANNER,
@@ -149,20 +150,22 @@ describe('shell.js', () => {
     assert.equal(inMotionItems['README.md'].command, 'cat README.md');
   });
 
-  it('changes directories with cd and emits contextual hints and errors', () => {
+  it('changes directories with cd, lists contents, and provides calm prompt hints', () => {
     const cdMotion = executeCommand('cd motion/', { cwd: HOME });
     assert.equal(cdMotion.cwd, `${HOME}/motion`);
     assert.equal(cdMotion.intent, null);
-    const hint = cdMotion.blocks.find(b => b.type === 'hint');
-    assert.ok(hint, 'expected hint block after cd motion/');
-    assert.ok(hintText(hint).includes('./launch.sh'));
-    assert.ok(hint.parts.some(p => typeof p === 'object' && p.cmd === './launch.sh'));
+    assert.equal(cdMotion.blocks[0].type, 'entries');
+    const motionEntryNames = cdMotion.blocks[0].items.map(i => i.name);
+    assert.ok(motionEntryNames.includes('README.md'));
+    assert.ok(motionEntryNames.includes('launch.sh'));
+    assert.equal(cdMotion.blocks.some(b => b.type === 'hint'), false);
+    assert.ok(getPromptHint(cdMotion.cwd).includes('./launch.sh'));
 
     const cdBack = executeCommand('cd ..', { cwd: cdMotion.cwd });
     assert.equal(cdBack.cwd, HOME);
-    const homeHint = cdBack.blocks.find(b => b.type === 'hint');
-    assert.ok(homeHint);
-    assert.ok(hintText(homeHint).includes('cd scene-difference'));
+    assert.equal(cdBack.blocks[0].type, 'entries');
+    assert.equal(cdBack.blocks.some(b => b.type === 'hint'), false);
+    assert.ok(getPromptHint(cdBack.cwd).includes('hint:'));
 
     const cdNoArgs = executeCommand('cd', { cwd: `${HOME}/tandem` });
     assert.equal(cdNoArgs.cwd, HOME);
@@ -192,8 +195,7 @@ describe('shell.js', () => {
     const readmeRes = executeCommand('cat README.md', { cwd: `${HOME}/motion` });
     assert.equal(readmeRes.blocks[0].type, 'pre');
     assert.ok(readmeRes.blocks[0].text.includes('Street Grid Routing'));
-    const readmeHint = readmeRes.blocks.find(b => b.type === 'hint');
-    assert.ok(readmeHint && hintText(readmeHint).includes('./launch.sh'));
+    assert.equal(readmeRes.blocks.some(b => b.type === 'hint'), false);
 
     const scriptRes = executeCommand('cat launch.sh', { cwd: `${HOME}/motion` });
     assert.equal(scriptRes.blocks[0].type, 'pre');
@@ -202,25 +204,6 @@ describe('shell.js', () => {
     const dirRes = executeCommand('cat motion', { cwd: HOME });
     assert.equal(dirRes.blocks[0].tone, 'error');
     assert.ok(dirRes.blocks[0].text.includes('Is a directory'));
-  });
-
-  it('emits valid tilde-based hint commands when reading another project README.md from a non-home directory', () => {
-    const startCwd = `${HOME}/scene-difference`;
-    const res = executeCommand('cat ~/motion/README.md', { cwd: startCwd });
-    assert.equal(res.blocks[0].type, 'pre');
-    assert.ok(res.blocks[0].text.includes('Street Grid Routing'));
-
-    const hint = res.blocks.find(b => b.type === 'hint');
-    assert.ok(hint, 'expected hint block');
-    const cmds = hint.parts.filter(p => typeof p === 'object' && typeof p.cmd === 'string').map(p => p.cmd);
-    assert.deepEqual(cmds, ['~/motion/launch.sh', 'cd ~/motion']);
-
-    const launchRes = executeCommand(cmds[0], { cwd: startCwd });
-    assert.deepEqual(launchRes.intent, { type: 'launch', project: 'motion' });
-
-    const cdRes = executeCommand(cmds[1], { cwd: startCwd });
-    assert.equal(cdRes.cwd, `${HOME}/motion`);
-    assert.equal(cdRes.blocks.some(b => b.tone === 'error'), false);
   });
 
   it('launches projects via ./launch.sh, bash launch.sh, and relative paths, and rejects non-executables', () => {
@@ -354,7 +337,7 @@ describe('boot.js', () => {
 
   it('exports concise boot lines and bio copy matching fs.js', () => {
     assert.ok(Array.isArray(BOOT_LINES));
-    assert.ok(BOOT_LINES.length >= 3 && BOOT_LINES.length <= 4);
+    assert.ok(BOOT_LINES.length >= 1 && BOOT_LINES.length <= 3);
     for (const line of BOOT_LINES) {
       assert.equal(typeof line, 'string');
       assert.ok(line.trim().length > 0);

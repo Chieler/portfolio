@@ -23,10 +23,8 @@ export const MOBILE_BANNER = [
 ].join('\n');
 
 export const BOOT_LINES = Object.freeze([
-  'init chieler.sh — UW-Madison (Math + CS)',
-  'mount /home/chieler (4 projects, 2 files)',
-  'register viewers: scene-difference, tandem, motion, papershade',
-  'shell ready.',
+  'booting chieler.sh...',
+  'ready.',
 ]);
 
 /**
