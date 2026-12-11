@@ -173,6 +173,32 @@ function isPathInvocation(cmd) {
   );
 }
 
+function buildDirectoryItems(targetPath, commandCwd) {
+  const entries = listDir(targetPath) || [];
+  const basePrefix = targetPath === '/' ? '' : targetPath;
+  const items = [];
+  if (targetPath !== HOME && targetPath !== '/') {
+    items.push({
+      name: '..',
+      nodeType: 'dir',
+      executable: false,
+      size: 4096,
+      command: 'cd ..',
+    });
+  }
+  for (const { name, node: child } of entries) {
+    const absPath = `${basePrefix}/${name}`;
+    items.push({
+      name,
+      nodeType: child.type,
+      executable: Boolean(child.executable),
+      size: child.type === 'dir' ? 4096 : child.size ?? 0,
+      command: buildEntryCommand(commandCwd, absPath, child),
+    });
+  }
+  return items;
+}
+
 function handleLs(args, cwd) {
   let detailed = false;
   let pathArg = null;
@@ -218,18 +244,7 @@ function handleLs(args, cwd) {
     };
   }
 
-  const entries = listDir(targetPath) || [];
-  const basePrefix = targetPath === '/' ? '' : targetPath;
-  const items = entries.map(({ name, node: child }) => {
-    const absPath = `${basePrefix}/${name}`;
-    return {
-      name,
-      nodeType: child.type,
-      executable: Boolean(child.executable),
-      size: child.type === 'dir' ? 4096 : child.size ?? 0,
-      command: buildEntryCommand(cwd, absPath, child),
-    };
-  });
+  const items = buildDirectoryItems(targetPath, cwd);
 
   return {
     cwd,
@@ -250,17 +265,7 @@ function handleCd(args, cwd) {
     return errorResult(cwd, `cd: ${targetArg}: Not a directory`);
   }
 
-  const entries = listDir(targetPath) || [];
-  const items = entries.map(({ name, node: child }) => {
-    const absPath = targetPath === '/' ? `/${name}` : `${targetPath}/${name}`;
-    return {
-      name,
-      nodeType: child.type,
-      executable: Boolean(child.executable),
-      size: child.size ?? 0,
-      command: buildEntryCommand(targetPath, absPath, child),
-    };
-  });
+  const items = buildDirectoryItems(targetPath, targetPath);
 
   return {
     cwd: targetPath,

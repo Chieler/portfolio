@@ -156,6 +156,7 @@ describe('shell.js', () => {
     assert.equal(cdMotion.intent, null);
     assert.equal(cdMotion.blocks[0].type, 'entries');
     const motionEntryNames = cdMotion.blocks[0].items.map(i => i.name);
+    assert.ok(motionEntryNames.includes('..'));
     assert.ok(motionEntryNames.includes('README.md'));
     assert.ok(motionEntryNames.includes('launch.sh'));
     assert.equal(cdMotion.blocks.some(b => b.type === 'hint'), false);

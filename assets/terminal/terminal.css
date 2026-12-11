@@ -236,6 +236,20 @@ a {
   max-width: 82ch;
 }
 
+.out-pre a {
+  color: var(--dir);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(163, 230, 53, 0.5);
+}
+
+.out-pre a:hover,
+.out-pre a:focus-visible {
+  color: var(--lime);
+  border-bottom-style: solid;
+  outline: 1px solid var(--lime);
+  outline-offset: 2px;
+}
+
 .out-entries {
   display: flex;
   flex-wrap: wrap;
@@ -374,15 +388,21 @@ button.tok:focus-visible {
 button.tok.tok-dir {
   color: var(--dir);
   font-weight: 500;
+  text-decoration: underline dotted rgba(163, 230, 53, 0.45);
+  text-underline-offset: 4px;
 }
 
 button.tok.tok-exec {
   color: var(--lime);
-  font-weight: 500;
+  font-weight: 600;
+  text-decoration: underline dotted rgba(163, 230, 53, 0.6);
+  text-underline-offset: 4px;
 }
 
 button.tok.tok-file {
   color: var(--ink);
+  text-decoration: underline dotted rgba(221, 245, 226, 0.28);
+  text-underline-offset: 4px;
 }
 
 button.tok.tok-cmd {
@@ -1106,6 +1126,11 @@ body.shaded .paper {
     font-size: 13px;
   }
 
+  .prompt-form .prompt-user,
+  .prompt-form .prompt-sep {
+    display: none;
+  }
+
   .prompt-input {
     font-size: 16px;
   }
@@ -1115,7 +1140,21 @@ body.shaded .paper {
     overflow-x: hidden;
   }
 
-  .out-entries {
+  .out-pre a {
+  color: var(--dir);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(163, 230, 53, 0.5);
+}
+
+.out-pre a:hover,
+.out-pre a:focus-visible {
+  color: var(--lime);
+  border-bottom-style: solid;
+  outline: 1px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.out-entries {
     gap: 8px 12px;
   }
 

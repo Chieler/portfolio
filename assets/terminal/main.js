@@ -3,7 +3,7 @@
  * wires boot sequence, shell engine, safe DOM rendering, keyboard shortcuts, and project viewers.
  */
 
-import { HOME, PROJECTS, formatPromptPath } from './fs.js';
+import { HOME, PROJECTS, resolvePath, formatPromptPath } from './fs.js';
 import { executeCommand, autocomplete, getPromptHint } from './shell.js';
 import { runBoot } from './boot.js';
 import { createViewerManager } from './viewers.js';
@@ -96,7 +96,23 @@ function renderBlock(block) {
     }
 
     case 'pre': {
-      outputEl.append(el('pre', 'out-pre', block.text ?? ''));
+      const pre = el('pre', 'out-pre');
+      const raw = block.text ?? '';
+      const urlRe = /(https?:\/\/[^\s]+)/g;
+      let lastIdx = 0;
+      for (const match of raw.matchAll(urlRe)) {
+        const url = match[0];
+        const idx = match.index ?? 0;
+        if (idx > lastIdx) {
+          pre.append(document.createTextNode(raw.slice(lastIdx, idx)));
+        }
+        pre.append(makeExternalLink(url, url));
+        lastIdx = idx + url.length;
+      }
+      if (lastIdx < raw.length) {
+        pre.append(document.createTextNode(raw.slice(lastIdx)));
+      }
+      outputEl.append(pre);
       break;
     }
 
@@ -113,8 +129,13 @@ function renderBlock(block) {
           item.nodeType === 'dir' ? 'tok-dir' : item.executable ? 'tok-exec' : 'tok-file';
         const btn = makeTokenButton(displayName, item.command, tokClass);
 
+        const originCwd = block.cwd ?? HOME;
         const absPath =
-          block.cwd === '/' ? `/${item.name}` : `${block.cwd ?? HOME}/${item.name}`;
+          item.name === '..'
+            ? resolvePath(originCwd, '..')
+            : originCwd === '/'
+              ? `/${item.name}`
+              : `${originCwd}/${item.name}`;
         const absRef = formatPromptPath(absPath);
         const absCmd =
           item.nodeType === 'dir'
@@ -122,7 +143,7 @@ function renderBlock(block) {
             : item.executable
               ? absRef
               : `cat ${absRef}`;
-        btn.dataset.originCwd = block.cwd ?? HOME;
+        btn.dataset.originCwd = originCwd;
         btn.dataset.absCmd = absCmd;
 
         if (block.detailed) {
