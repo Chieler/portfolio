@@ -29,6 +29,8 @@ const viewers = createViewerManager({
 });
 
 let cwd = HOME;
+let hasInteracted = false;
+let hasLaunched = false;
 const history = [];
 let historyIndex = -1;
 let historyDraft = '';
@@ -129,7 +131,17 @@ function renderBlock(block) {
           );
           wrap.append(row);
         } else {
-          wrap.append(btn);
+          const showDirNudge = !hasInteracted && item.name === 'scene-difference';
+          const showLaunchNudge = !hasLaunched && item.name === 'launch.sh' && item.executable;
+          if (showDirNudge || showLaunchNudge) {
+            const callout = el('span', 'entry-callout');
+            const nudge = makeTokenButton('<- click me', item.command, 'click-nudge');
+            nudge.dataset.stage = showDirNudge ? 'dir' : 'launch';
+            callout.append(btn, nudge);
+            wrap.append(callout);
+          } else {
+            wrap.append(btn);
+          }
         }
       }
       outputEl.append(wrap);
@@ -204,8 +216,14 @@ function runCommand(rawCmd, opts = {}) {
 
   echoPrompt(cmd);
 
-  if (!opts.skipHistory && history[history.length - 1] !== cmd) {
-    history.push(cmd);
+  if (!opts.skipHistory) {
+    if (!hasInteracted) {
+      hasInteracted = true;
+      outputEl.querySelectorAll('.click-nudge[data-stage="dir"]').forEach((n) => n.remove());
+    }
+    if (history[history.length - 1] !== cmd) {
+      history.push(cmd);
+    }
   }
   historyIndex = -1;
   historyDraft = '';
@@ -236,6 +254,10 @@ function runCommand(rawCmd, opts = {}) {
       window.open(result.intent.url, '_blank', 'noopener,noreferrer');
     }
   } else if (result.intent?.type === 'launch') {
+    if (!hasLaunched) {
+      hasLaunched = true;
+      outputEl.querySelectorAll('.click-nudge[data-stage="launch"]').forEach((n) => n.remove());
+    }
     const launched = viewers.launch(result.intent.project);
     if (launched?.mode === 'papershade') {
       if (launched.active) {
