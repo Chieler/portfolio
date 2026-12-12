@@ -416,25 +416,91 @@ const reducedMotion =
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function sleepAbortable(ms, signal) {
+  if (reducedMotion || signal?.aborted) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve(true);
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function typeOut(node, text, msPerChar, signal) {
+  if (reducedMotion || signal?.aborted) {
+    node.textContent = text;
+    return;
+  }
+  node.textContent = '';
+  for (let i = 0; i < text.length; i += 1) {
+    if (signal?.aborted) {
+      node.textContent = text;
+      return;
+    }
+    node.textContent += text[i];
+    scrollToBottom();
+    const ok = await sleepAbortable(msPerChar, signal);
+    if (!ok) {
+      node.textContent = text;
+      return;
+    }
+  }
+}
+
+async function streamLines(node, text, msPerLine, signal) {
+  if (reducedMotion || signal?.aborted) {
+    node.textContent = text;
+    return;
+  }
+  const lines = text.split('\n');
+  node.textContent = '';
+  for (let i = 0; i < lines.length; i += 1) {
+    if (signal?.aborted) {
+      node.textContent = text;
+      return;
+    }
+    node.textContent += (i === 0 ? '' : '\n') + lines[i];
+    scrollToBottom();
+    if (i < lines.length - 1) {
+      const ok = await sleepAbortable(msPerLine, signal);
+      if (!ok) {
+        node.textContent = text;
+        return;
+      }
+    }
+  }
+}
+
 runBoot(
   {
-    onBootLine: (line) => {
-      outputEl.append(el('div', 'boot-line', line));
+    onBootLine: async (line) => {
+      const row = el('div', 'boot-line');
+      outputEl.append(row);
+      await typeOut(row, line, 16, bootController.signal);
       scrollToBottom();
     },
-    onBanner: (ascii, bio) => {
+    onBanner: async (ascii, bio) => {
       const wrap = el('div', 'banner-block');
-      wrap.append(
-        el('pre', 'ascii-banner', ascii),
-        el('div', 'bio-role', bio.role),
-        el('p', 'bio-tagline', bio.tagline),
-      );
+      const asciiEl = el('pre', 'ascii-banner');
+      const roleEl = el('div', 'bio-role');
+      const taglineEl = el('p', 'bio-tagline');
+      wrap.append(asciiEl, roleEl, taglineEl);
+      outputEl.append(wrap);
+
+      await streamLines(asciiEl, ascii, 45, bootController.signal);
+      await typeOut(roleEl, bio.role, 14, bootController.signal);
+      await typeOut(taglineEl, bio.tagline, 9, bootController.signal);
+
       const linksRow = el('div', 'bio-links');
       for (const link of bio.links) {
         linksRow.append(makeExternalLink(link.url, link.label));
       }
       wrap.append(linksRow);
-      outputEl.append(wrap);
       scrollToBottom();
     },
     onDone: () => {

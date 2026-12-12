@@ -77,13 +77,13 @@ export async function runBoot(callbacks = {}, opts = {}) {
 
   for (const line of BOOT_LINES) {
     if (signal?.aborted) break;
-    onBootLine?.(line);
-    if (!reducedMotion) {
+    await onBootLine?.(line);
+    if (!reducedMotion && !signal?.aborted) {
       const ok = await waitWithSignal(LINE_DELAY_MS, signal);
       if (!ok) break;
     }
   }
 
-  onBanner?.(getBannerForWidth(width), getBioLines());
+  await onBanner?.(getBannerForWidth(width), getBioLines());
   onDone?.();
 }
