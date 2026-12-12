@@ -23,7 +23,14 @@ const viewers = createViewerManager({
   paperLayer: document.getElementById('paper-layer'),
   flashLayer: document.getElementById('flash-layer'),
   paperPill: document.getElementById('paper-pill'),
-  onClose: () => {
+  onClose: (projectId) => {
+    renderBlock({
+      type: 'text',
+      text: projectId ? `shutting down ${projectId} viewer... done.` : 'viewer shutdown.',
+      tone: 'dim',
+    });
+    runCommand('ls', { skipHistory: true });
+    scrollToBottom();
     promptInput.focus();
   },
 });

@@ -627,6 +627,7 @@ export function createViewerManager(els) {
   } = els;
 
   let open = false;
+  let activeProjectId = null;
   let activeCleanup = null;
   let papershadeOn = false;
 
@@ -646,8 +647,10 @@ export function createViewerManager(els) {
 
   function close() {
     if (!open) return;
+    const closedProject = activeProjectId;
     cleanupCurrent();
     open = false;
+    activeProjectId = null;
     if (modal) {
       modal.hidden = true;
       delete modal.dataset.project;
@@ -655,7 +658,7 @@ export function createViewerManager(els) {
     if (bodyEl) {
       bodyEl.replaceChildren();
     }
-    onClose?.();
+    onClose?.(closedProject);
   }
 
   function buildProjectHeader(project) {
@@ -680,6 +683,7 @@ export function createViewerManager(els) {
     if (open) {
       cleanupCurrent();
     }
+    activeProjectId = project.id;
     if (titleEl) {
       titleEl.textContent = `~/${project.id} $ ./launch.sh`;
     }
