@@ -4,6 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chieler Li</title>
+<script>
+(() => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get("view");
+    if (view === "classic") {
+      sessionStorage.setItem("portfolio_view", "classic");
+      params.delete("view");
+      const qs = params.toString();
+      history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+      return;
+    }
+    const saved = sessionStorage.getItem("portfolio_view");
+    const isPhone = window.matchMedia("(max-width: 720px)").matches;
+    if (!isPhone && saved !== "classic") {
+      window.location.replace("terminal.html" + window.location.hash);
+    }
+  } catch {
+    // Ignore storage/history errors in restricted contexts.
+  }
+})();
+</script>
 <meta name="description" content="Chieler Li, Math + CS at UW-Madison. Motion, Scene / Difference, Papershade, Tandem.">
 <meta property="og:title" content="Chieler Li">
 <meta property="og:description" content="Chieler Li, Math + CS at UW-Madison. Motion, Scene / Difference, Papershade, Tandem.">

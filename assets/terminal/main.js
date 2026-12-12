@@ -8,6 +8,12 @@ import { executeCommand, autocomplete, getPromptHint } from './shell.js';
 import { runBoot } from './boot.js';
 import { createViewerManager } from './viewers.js';
 
+try {
+  sessionStorage.setItem('portfolio_view', 'terminal');
+} catch {
+  // Ignore storage errors in restricted contexts.
+}
+
 const terminalEl = document.getElementById('terminal');
 const outputEl = document.getElementById('output');
 const promptForm = document.getElementById('prompt-form');
