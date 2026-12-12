@@ -1,20 +1,17 @@
 :root {
-  --bg: #080c09;
-  --bg-elev: #0e1510;
-  --bg-panel: #0b110d;
-  --border: #1d2e22;
-  --ink: #ddf5e2;
-  --dim: #73907a;
+  --bg: #0a0c0e;
+  --bg-elev: #11151a;
+  --bg-panel: #0e1216;
+  --border: #202730;
+  --ink: #e5e9ee;
+  --dim: #828d99;
   --dir: #60a5fa;
   --lime: #a3e635;
-  --cyan: #38bdf8;
   --blue: #60a5fa;
-  --purple: #a78bfa;
-  --amber: #fbbf24;
   --ok: #a3e635;
   --err: #f87171;
   --warn: #facc15;
-  --light: #ecfdf5;
+  --light: #f3f6f9;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -444,7 +441,7 @@ button.tok.tok-exec:hover {
 }
 
 .sh-shebang {
-  color: var(--cyan);
+  color: var(--blue);
   font-weight: 600;
 }
 
@@ -453,7 +450,7 @@ button.tok.tok-exec:hover {
 }
 
 .sh-keyword {
-  color: var(--amber);
+  color: var(--lime);
   font-weight: 600;
 }
 
@@ -462,7 +459,7 @@ button.tok.tok-exec:hover {
 }
 
 .sh-str {
-  color: var(--lime);
+  color: var(--ink);
 }
 
 button.tok.tok-file {
@@ -515,11 +512,11 @@ button.tok.tok-cmd:hover {
   max-height: calc(100dvh - 40px);
   display: flex;
   flex-direction: column;
-  background: #0e1117;
-  border: 1px solid #263042;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
 }
 
 .viewer-bar {
@@ -528,14 +525,14 @@ button.tok.tok-cmd:hover {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: #141923;
-  border-bottom: 1px solid #263042;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
 .viewer-title {
   font-size: 13px;
-  color: var(--cyan);
+  color: var(--lime);
   font-weight: 500;
   margin-right: auto;
   white-space: nowrap;
@@ -551,14 +548,14 @@ button.tok.tok-cmd:hover {
 }
 
 .viewer-links a {
-  color: #93c5fd;
+  color: var(--blue);
   text-decoration: none;
-  border-bottom: 1px dotted rgba(147, 197, 253, 0.55);
+  border-bottom: 1px dotted rgba(96, 165, 250, 0.55);
 }
 
 .viewer-links a:hover,
 .viewer-links a:focus-visible {
-  color: #dbeafe;
+  color: #93c5fd;
   border-bottom-style: solid;
   outline: 1px solid var(--blue);
   outline-offset: 2px;
@@ -566,9 +563,9 @@ button.tok.tok-cmd:hover {
 
 .viewer-close {
   appearance: none;
-  background: rgba(248, 113, 113, 0.16);
-  border: 1px solid rgba(248, 113, 113, 0.6);
-  color: #fef2f2;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  color: var(--light);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
@@ -579,35 +576,23 @@ button.tok.tok-cmd:hover {
 }
 
 .viewer-close:hover {
-  background: var(--err);
-  color: #1a0606;
-  border-color: var(--err);
+  background: var(--light);
+  color: var(--bg);
+  border-color: var(--light);
 }
 
 .viewer-close:focus-visible {
-  outline: 2px solid var(--err);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
 .viewer-desc {
   margin-bottom: 14px;
   padding: 13px 16px;
-  background: #131822;
-  border: 1px solid #263042;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
   border-left: 3px solid var(--blue);
   border-radius: 6px;
-}
-
-.viewer-modal[data-project="scene-difference"] .viewer-desc {
-  border-left-color: var(--err);
-}
-
-.viewer-modal[data-project="tandem"] .viewer-desc {
-  border-left-color: var(--purple);
-}
-
-.viewer-modal[data-project="motion"] .viewer-desc {
-  border-left-color: var(--lime);
 }
 
 .viewer-desc-head {
@@ -622,37 +607,25 @@ button.tok.tok-cmd:hover {
   margin: 0;
   font-size: 15.5px;
   font-weight: 700;
-  color: #f8fafc;
-}
-
-.viewer-modal[data-project="scene-difference"] .viewer-desc-name {
-  color: #fca5a5;
-}
-
-.viewer-modal[data-project="tandem"] .viewer-desc-name {
-  color: #c4b5fd;
-}
-
-.viewer-modal[data-project="motion"] .viewer-desc-name {
-  color: var(--lime);
+  color: var(--light);
 }
 
 .viewer-desc-tag {
   font-size: 12.5px;
-  color: var(--cyan);
+  color: var(--blue);
 }
 
 .viewer-desc-summary {
   margin: 0 0 8px;
   font-size: 13px;
   line-height: 1.55;
-  color: #cbd5e1;
+  color: var(--ink);
   max-width: 78ch;
 }
 
 .viewer-desc-stack {
   font-size: 12px;
-  color: var(--amber);
+  color: var(--dim);
 }
 
 .viewer-body {
