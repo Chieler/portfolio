@@ -428,16 +428,27 @@ button.tok.tok-dir {
   text-underline-offset: 4px;
 }
 
+button.tok.tok-parent {
+  color: var(--dim);
+  font-weight: 400;
+  text-decoration: underline dotted rgba(130, 141, 153, 0.45);
+  text-underline-offset: 4px;
+}
+
+button.tok.tok-parent:hover {
+  color: var(--ink);
+}
+
 button.tok.tok-exec {
-  color: var(--lime);
+  color: var(--blue);
   font-weight: 600;
-  text-decoration: underline dotted rgba(163, 230, 53, 0.6);
+  text-decoration: underline dotted rgba(96, 165, 250, 0.65);
   text-underline-offset: 4px;
 }
 
 button.tok.tok-exec:hover {
-  color: #d9f99d;
-  background: rgba(163, 230, 53, 0.12);
+  color: #93c5fd;
+  background: rgba(96, 165, 250, 0.14);
 }
 
 .sh-shebang {

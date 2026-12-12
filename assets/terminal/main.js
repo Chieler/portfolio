@@ -33,6 +33,16 @@ const viewers = createViewerManager({
     scrollToBottom();
     promptInput.focus();
   },
+  onPapershadeOff: () => {
+    renderBlock({
+      type: 'text',
+      text: 'papershade: OFF — stock display restored',
+      tone: 'dim',
+    });
+    runCommand('ls', { skipHistory: true });
+    scrollToBottom();
+    promptInput.focus();
+  },
 });
 
 let cwd = HOME;
@@ -162,7 +172,13 @@ function renderBlock(block) {
               ? `${item.name}*`
               : item.name;
         const tokClass =
-          item.nodeType === 'dir' ? 'tok-dir' : item.executable ? 'tok-exec' : 'tok-file';
+          item.name === '..'
+            ? 'tok-parent'
+            : item.nodeType === 'dir'
+              ? 'tok-dir'
+              : item.executable
+                ? 'tok-exec'
+                : 'tok-file';
         const btn = makeTokenButton(displayName, item.command, tokClass);
 
         const originCwd = block.cwd ?? HOME;
@@ -334,6 +350,9 @@ function runCommand(rawCmd, opts = {}) {
           : 'papershade: OFF — stock display restored',
         tone: launched.active ? 'success' : 'dim',
       });
+      if (!launched.active) {
+        runCommand('ls', { skipHistory: true });
+      }
     }
   }
 

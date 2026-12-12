@@ -624,6 +624,7 @@ export function createViewerManager(els) {
     flashLayer,
     paperPill,
     onClose,
+    onPapershadeOff,
   } = els;
 
   let open = false;
@@ -820,7 +821,11 @@ export function createViewerManager(els) {
         e.target.closest('button') ||
         paperPill.tagName === 'BUTTON'
       ) {
+        const wasOn = papershadeOn;
         togglePapershade(false);
+        if (wasOn) {
+          onPapershadeOff?.();
+        }
       }
     });
   }
