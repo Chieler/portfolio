@@ -105,19 +105,48 @@ function renderBlock(block) {
     case 'pre': {
       const pre = el('pre', 'out-pre');
       const raw = block.text ?? '';
-      const urlRe = /(https?:\/\/[^\s]+)/g;
-      let lastIdx = 0;
-      for (const match of raw.matchAll(urlRe)) {
-        const url = match[0];
-        const idx = match.index ?? 0;
-        if (idx > lastIdx) {
-          pre.append(document.createTextNode(raw.slice(lastIdx, idx)));
+      if (raw.startsWith('#!/usr/bin/env bash')) {
+        const lines = raw.split('\n');
+        lines.forEach((line, idx) => {
+          if (idx > 0) pre.append(document.createTextNode('\n'));
+          if (line.startsWith('#!')) {
+            pre.append(el('span', 'sh-shebang', line));
+          } else if (line.trimStart().startsWith('#')) {
+            pre.append(el('span', 'sh-comment', line));
+          } else {
+            const tokenRe = /("[^"]*"|'[^']*'|\b(?:set|exec|echo|open|export)\b|--?[a-zA-Z0-9-]+)/g;
+            let last = 0;
+            for (const m of line.matchAll(tokenRe)) {
+              const tok = m[0];
+              const start = m.index ?? 0;
+              if (start > last) pre.append(document.createTextNode(line.slice(last, start)));
+              const cls =
+                tok.startsWith('"') || tok.startsWith("'")
+                  ? 'sh-str'
+                  : tok.startsWith('-')
+                    ? 'sh-flag'
+                    : 'sh-keyword';
+              pre.append(el('span', cls, tok));
+              last = start + tok.length;
+            }
+            if (last < line.length) pre.append(document.createTextNode(line.slice(last)));
+          }
+        });
+      } else {
+        const urlRe = /(https?:\/\/[^\s]+)/g;
+        let lastIdx = 0;
+        for (const match of raw.matchAll(urlRe)) {
+          const url = match[0];
+          const idx = match.index ?? 0;
+          if (idx > lastIdx) {
+            pre.append(document.createTextNode(raw.slice(lastIdx, idx)));
+          }
+          pre.append(makeExternalLink(url, url));
+          lastIdx = idx + url.length;
         }
-        pre.append(makeExternalLink(url, url));
-        lastIdx = idx + url.length;
-      }
-      if (lastIdx < raw.length) {
-        pre.append(document.createTextNode(raw.slice(lastIdx)));
+        if (lastIdx < raw.length) {
+          pre.append(document.createTextNode(raw.slice(lastIdx)));
+        }
       }
       outputEl.append(pre);
       break;
