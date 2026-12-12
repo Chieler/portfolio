@@ -5,11 +5,12 @@
   --border: #1d2e22;
   --ink: #ddf5e2;
   --dim: #73907a;
-  --dir: #bef264;
+  --dir: #60a5fa;
   --lime: #a3e635;
-  --exec: #fbbf24;
   --cyan: #38bdf8;
   --blue: #60a5fa;
+  --purple: #a78bfa;
+  --amber: #fbbf24;
   --ok: #a3e635;
   --err: #f87171;
   --warn: #facc15;
@@ -208,7 +209,7 @@ a {
 .out-links a {
   color: var(--dir);
   text-decoration: none;
-  border-bottom: 1px dotted rgba(134, 239, 172, 0.45);
+  border-bottom: 1px dotted rgba(96, 165, 250, 0.5);
   transition: color 0.12s ease, border-color 0.12s ease;
 }
 
@@ -216,10 +217,10 @@ a {
 .out-links a:hover,
 .bio-links a:focus-visible,
 .out-links a:focus-visible {
-  color: #bbf7d0;
+  color: #93c5fd;
   border-bottom-style: solid;
-  border-bottom-color: #bbf7d0;
-  outline: 1px solid var(--lime);
+  border-bottom-color: #93c5fd;
+  outline: 1px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -426,20 +427,20 @@ button.tok:focus-visible {
 button.tok.tok-dir {
   color: var(--dir);
   font-weight: 500;
-  text-decoration: underline dotted rgba(163, 230, 53, 0.45);
+  text-decoration: underline dotted rgba(96, 165, 250, 0.5);
   text-underline-offset: 4px;
 }
 
 button.tok.tok-exec {
-  color: var(--exec);
+  color: var(--lime);
   font-weight: 600;
-  text-decoration: underline dotted rgba(251, 191, 36, 0.65);
+  text-decoration: underline dotted rgba(163, 230, 53, 0.6);
   text-underline-offset: 4px;
 }
 
 button.tok.tok-exec:hover {
-  color: #fde68a;
-  background: rgba(251, 191, 36, 0.12);
+  color: #d9f99d;
+  background: rgba(163, 230, 53, 0.12);
 }
 
 .sh-shebang {
@@ -452,7 +453,7 @@ button.tok.tok-exec:hover {
 }
 
 .sh-keyword {
-  color: var(--exec);
+  color: var(--amber);
   font-weight: 600;
 }
 
@@ -514,11 +515,11 @@ button.tok.tok-cmd:hover {
   max-height: calc(100dvh - 40px);
   display: flex;
   flex-direction: column;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
+  background: #0e1117;
+  border: 1px solid #263042;
   border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
 }
 
 .viewer-bar {
@@ -527,14 +528,15 @@ button.tok.tok-cmd:hover {
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  background: var(--bg-elev);
-  border-bottom: 1px solid var(--border);
+  background: #141923;
+  border-bottom: 1px solid #263042;
   flex-wrap: wrap;
 }
 
 .viewer-title {
   font-size: 13px;
-  color: var(--lime);
+  color: var(--cyan);
+  font-weight: 500;
   margin-right: auto;
   white-space: nowrap;
   overflow: hidden;
@@ -549,24 +551,24 @@ button.tok.tok-cmd:hover {
 }
 
 .viewer-links a {
-  color: var(--dir);
+  color: #93c5fd;
   text-decoration: none;
-  border-bottom: 1px dotted rgba(134, 239, 172, 0.45);
+  border-bottom: 1px dotted rgba(147, 197, 253, 0.55);
 }
 
 .viewer-links a:hover,
 .viewer-links a:focus-visible {
-  color: #bbf7d0;
+  color: #dbeafe;
   border-bottom-style: solid;
-  outline: 1px solid var(--lime);
+  outline: 1px solid var(--blue);
   outline-offset: 2px;
 }
 
 .viewer-close {
   appearance: none;
-  background: rgba(163, 230, 53, 0.14);
-  border: 1px solid rgba(163, 230, 53, 0.55);
-  color: var(--light);
+  background: rgba(248, 113, 113, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.6);
+  color: #fef2f2;
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
@@ -577,22 +579,35 @@ button.tok.tok-cmd:hover {
 }
 
 .viewer-close:hover {
-  background: var(--lime);
-  color: #051208;
-  border-color: var(--lime);
+  background: var(--err);
+  color: #1a0606;
+  border-color: var(--err);
 }
 
 .viewer-close:focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--err);
   outline-offset: 2px;
 }
 
 .viewer-desc {
   margin-bottom: 14px;
-  padding: 12px 16px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
+  padding: 13px 16px;
+  background: #131822;
+  border: 1px solid #263042;
+  border-left: 3px solid var(--blue);
   border-radius: 6px;
+}
+
+.viewer-modal[data-project="scene-difference"] .viewer-desc {
+  border-left-color: var(--err);
+}
+
+.viewer-modal[data-project="tandem"] .viewer-desc {
+  border-left-color: var(--purple);
+}
+
+.viewer-modal[data-project="motion"] .viewer-desc {
+  border-left-color: var(--lime);
 }
 
 .viewer-desc-head {
@@ -605,27 +620,39 @@ button.tok.tok-cmd:hover {
 
 .viewer-desc-name {
   margin: 0;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
+  color: #f8fafc;
+}
+
+.viewer-modal[data-project="scene-difference"] .viewer-desc-name {
+  color: #fca5a5;
+}
+
+.viewer-modal[data-project="tandem"] .viewer-desc-name {
+  color: #c4b5fd;
+}
+
+.viewer-modal[data-project="motion"] .viewer-desc-name {
   color: var(--lime);
 }
 
 .viewer-desc-tag {
   font-size: 12.5px;
-  color: var(--dir);
+  color: var(--cyan);
 }
 
 .viewer-desc-summary {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--ink);
+  color: #cbd5e1;
   max-width: 78ch;
 }
 
 .viewer-desc-stack {
   font-size: 12px;
-  color: var(--dim);
+  color: var(--amber);
 }
 
 .viewer-body {
