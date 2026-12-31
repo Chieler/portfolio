@@ -23,6 +23,7 @@ export const COMMANDS = Object.freeze([
   'clear',
   'open',
   'bash',
+  'melt',
 ]);
 
 const PROJECTS_BY_ID = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
@@ -42,6 +43,7 @@ const HELP_REFERENCE = [
   '  whoami            print identity summary',
   '  open <target>     open a link (github, linkedin, email, resume) or project',
   '  ./launch.sh       run a project interactive viewer',
+  '  melt              turn the text on screen into fluid',
   '  clear             clear terminal output',
   '  help              show this command reference',
 ].join('\n');
@@ -101,7 +103,7 @@ function unknownHint() {
  */
 export function getPromptHint(cwd) {
   if (cwd === HOME) {
-    return "hint: click a directory above, or type 'cd motion' · 'help'";
+    return "hint: click a directory above, or type 'cd motion' · 'help' · 'melt'";
   }
   if (cwd.startsWith(`${HOME}/`) && Object.hasOwn(PROJECTS_BY_ID, cwd.slice(HOME.length + 1))) {
     return "hint: click './launch.sh' to open the demo, 'cat README.md', or 'cd ..'";
@@ -357,6 +359,8 @@ function handleHelp(_args, cwd) {
         { cmd: 'cat about.txt' },
         ' · ',
         { cmd: 'open motion' },
+        ' · ',
+        { cmd: 'melt' },
       ]),
     ],
     intent: null,
@@ -400,6 +404,13 @@ const HANDLERS = {
   help: (args, cwd) => handleHelp(args, cwd),
   clear: (_args, cwd) => ({ cwd, blocks: [], intent: { type: 'clear' } }),
   open: (args, cwd, state) => handleOpen(args, cwd, state),
+  melt: (_args, cwd) => ({
+    cwd,
+    blocks: [
+      { type: 'text', text: "after Yusuke Endoh's ASCII fluid (endoh1, IOCCC 2012)", tone: 'dim' },
+    ],
+    intent: { type: 'melt' },
+  }),
   bash: (args, cwd, state) => {
     if (!args[0]) {
       return errorResult(cwd, 'bash: missing script operand', true);

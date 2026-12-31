@@ -24,6 +24,7 @@ import {
   getBioLines,
   runBoot,
 } from '../assets/terminal/boot.js';
+import { CONTOUR, createSim, splat } from '../assets/terminal/fluid.js';
 
 describe('fs.js', () => {
   it('resolves ~, ., .., relative, trailing slashes, and clamps at /', () => {
@@ -466,5 +467,61 @@ describe('boot.js', () => {
     assert.deepEqual(bootLines, [...BOOT_LINES]);
     assert.deepEqual(banners, [DESKTOP_BANNER]);
     assert.equal(doneCount, 1);
+  });
+});
+
+describe('fluid.js', () => {
+  it('melt is a command, completes, and asks the page to melt', () => {
+    const res = executeCommand('melt', { cwd: `${HOME}/motion` });
+    assert.equal(res.cwd, `${HOME}/motion`);
+    assert.deepEqual(res.intent, { type: 'melt' });
+    assert.ok(res.blocks[0].text.includes('Endoh'));
+    assert.equal(autocomplete('me', HOME).completed, 'melt ');
+  });
+
+  it('draws contour characters that match the filled corners', () => {
+    const mask = new Uint8Array(9);
+    // One particle on the corner shared by the four top-left cells of a 3x3 grid.
+    splat(mask, 3, 3, 10, 10, 10, 10);
+    const rows = [0, 1, 2].map((r) => [...mask.slice(r * 3, r * 3 + 3)].map((m) => CONTOUR[m]).join(''));
+    assert.deepEqual(rows, ['., ', "'` ", '   ']);
+    assert.equal(CONTOUR.length, 16);
+    // Particles off the grid are ignored.
+    splat(mask, 3, 3, 10, 10, -500, 500);
+  });
+
+  it('a dropped block spreads into a level pool, stays in the tank and keeps its volume', () => {
+    const W = 400;
+    const H = 300;
+    const n = 600;
+    const sim = createSim(n, W, H);
+    for (let i = 0; i < n; i += 1) {
+      sim.x[i] = 5 + (i % 15) * 8.4;
+      sim.y[i] = 290 - Math.floor(i / 15) * 7;
+      sim.active[i] = 1;
+    }
+    for (let s = 0; s < 900; s += 1) sim.step();
+    let left = 0;
+    let speed = 0;
+    for (let i = 0; i < n; i += 1) {
+      assert.ok(sim.x[i] >= 0 && sim.x[i] <= W && sim.y[i] <= H, 'particle escaped');
+      if (sim.x[i] < W / 2) left += 1;
+      speed += Math.hypot(sim.vx[i], sim.vy[i]) / n;
+    }
+    const heights = [...sim.y].sort((a, b) => a - b);
+    const depth = H - heights[Math.floor(n * 0.03)];
+    assert.ok(Math.abs(left / n - 0.5) < 0.1, `uneven pool: ${left}/${n}`);
+    assert.ok(speed < 1, `never calms down: ${speed}`);
+    assert.ok(depth > 55 && depth < 170, `bad depth ${depth}`);
+  });
+
+  it('leaves inactive particles alone', () => {
+    const sim = createSim(2, 100, 100);
+    sim.x.fill(50);
+    sim.y.fill(20);
+    sim.active[0] = 1;
+    for (let s = 0; s < 10; s += 1) sim.step();
+    assert.ok(sim.y[0] > 25);
+    assert.equal(sim.y[1], 20);
   });
 });

@@ -183,6 +183,40 @@ a {
   max-width: 100%;
 }
 
+/* Characters on loan to the fluid canvas: still laid out and readable by assistive tech, just not painted. */
+.fluid-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fluid-layer.is-pouring {
+  pointer-events: none;
+}
+
+.is-melted,
+.is-melted *,
+.is-refrozen,
+.is-refrozen * {
+  /* Text swaps with the canvas in one frame; boxes and underlines around it fade. */
+  transition: background-color 0.25s ease, border-color 0.25s ease,
+    text-decoration-color 0.25s ease !important;
+}
+
+.is-melted,
+.is-melted * {
+  color: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  text-decoration-color: transparent !important;
+}
+
+.output .ascii-banner {
+  cursor: pointer;
+}
+
 .bio-role {
   color: var(--ink);
   font-weight: 500;

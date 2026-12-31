@@ -7,6 +7,7 @@ import { HOME, PROJECTS, resolvePath, formatPromptPath } from './fs.js';
 import { executeCommand, autocomplete, getPromptHint } from './shell.js';
 import { runBoot } from './boot.js';
 import { createViewerManager } from './viewers.js';
+import { createFluid } from './fluid.js';
 
 try {
   sessionStorage.setItem('portfolio_view', 'terminal');
@@ -19,6 +20,9 @@ const outputEl = document.getElementById('output');
 const promptForm = document.getElementById('prompt-form');
 const promptLabel = document.getElementById('prompt-label');
 const promptInput = document.getElementById('prompt-input');
+
+const fluid = createFluid({ host: terminalEl, output: outputEl });
+let meltOrigin = null;
 
 const viewers = createViewerManager({
   modal: document.getElementById('viewer-modal'),
@@ -294,6 +298,7 @@ function renderBlock(block) {
 
 function runCommand(rawCmd, opts = {}) {
   const cmd = (rawCmd ?? '').trim();
+  fluid.stop();
 
   if (!cmd) {
     if (!opts.skipEmptyEcho) {
@@ -363,6 +368,26 @@ function runCommand(rawCmd, opts = {}) {
   }
 
   scrollToBottom();
+
+  if (result.intent?.type === 'melt') {
+    melt(meltOrigin);
+  }
+}
+
+async function melt(origin) {
+  if (reducedMotion) {
+    renderBlock({
+      type: 'text',
+      text: 'staying solid: your system asks for reduced motion',
+      tone: 'dim',
+    });
+    scrollToBottom();
+    return;
+  }
+  const done = fluid.start({ origin });
+  promptInput.placeholder = 'stir it · click or type to freeze';
+  await done;
+  if (!fluid.isRunning()) updatePromptLabel();
 }
 
 // Clickable tokens inside terminal output run through the exact same command pipeline.
@@ -378,6 +403,15 @@ outputEl.addEventListener('click', (e) => {
   if (!viewers.isOpen()) {
     promptInput.focus();
   }
+});
+
+// The banner melts from wherever it is clicked.
+outputEl.addEventListener('click', (e) => {
+  if (!bootDone || !e.target.closest('.ascii-banner')) return;
+  if (window.getSelection()?.toString()) return;
+  meltOrigin = { x: e.clientX, y: e.clientY };
+  runCommand('melt');
+  meltOrigin = null;
 });
 
 // Focus prompt input on background click only when user is not selecting text.
@@ -442,6 +476,7 @@ promptInput.addEventListener('keydown', (e) => {
 
   if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') {
     e.preventDefault();
+    fluid.stop();
     outputEl.replaceChildren();
     return;
   }
@@ -537,6 +572,18 @@ async function streamLines(node, text, msPerLine, signal) {
   }
 }
 
+// The pour plays once per session, so coming back from classic view stays quick.
+function shouldPourBanner() {
+  if (reducedMotion || bootController.signal.aborted) return false;
+  try {
+    if (sessionStorage.getItem('fluid_poured')) return false;
+    sessionStorage.setItem('fluid_poured', '1');
+  } catch {
+    // Without storage it simply plays every time.
+  }
+  return true;
+}
+
 runBoot(
   {
     onBootLine: async (line) => {
@@ -553,7 +600,22 @@ runBoot(
       wrap.append(asciiEl, roleEl, taglineEl);
       outputEl.append(wrap);
 
-      await streamLines(asciiEl, ascii, 45, bootController.signal);
+      if (shouldPourBanner()) {
+        // Lay the banner out unseen, then let the fluid pour in and freeze into it.
+        asciiEl.classList.add('is-melted');
+        asciiEl.textContent = ascii;
+        await Promise.race([document.fonts?.ready, sleepAbortable(800, bootController.signal)]);
+        await fluid.start({
+          root: asciiEl,
+          pour: true,
+          holdMs: 1700,
+          signal: bootController.signal,
+        });
+        asciiEl.classList.remove('is-melted');
+      } else {
+        await streamLines(asciiEl, ascii, 45, bootController.signal);
+      }
+      asciiEl.title = 'click to melt';
       await typeOut(roleEl, bio.role, 14, bootController.signal);
       await typeOut(taglineEl, bio.tagline, 9, bootController.signal);
 
