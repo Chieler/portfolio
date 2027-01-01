@@ -573,11 +573,12 @@ async function streamLines(node, text, msPerLine, signal) {
   }
 }
 
-// The intro plays once per session, so coming back from classic view stays quick.
+// The intro plays on first visit and on reload; coming back from classic view stays quick.
 function shouldPlayIntro() {
   if (reducedMotion) return false;
   try {
-    if (sessionStorage.getItem('intro_played')) return false;
+    const reloaded = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if (!reloaded && sessionStorage.getItem('intro_played')) return false;
     sessionStorage.setItem('intro_played', '1');
   } catch {
     // Without storage it simply plays every time.
@@ -589,6 +590,7 @@ const intro = shouldPlayIntro();
 if (intro) {
   // The page is laid out unseen behind the wall of characters; the hint waits for the drain.
   outputEl.classList.add('is-melted');
+  promptForm.classList.add('is-melted');
   promptInput.placeholder = '';
 }
 
@@ -626,6 +628,7 @@ runBoot(
         await drainWall({
           host: terminalEl,
           output: outputEl,
+          prompt: promptForm,
           caret: promptInput,
           signal: bootController.signal,
         });

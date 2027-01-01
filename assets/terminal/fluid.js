@@ -25,10 +25,9 @@ const MAX_NEIGHBOURS = 40; // bounds the work when particles are crushed togethe
 
 /**
  * Particle solver in pixel units; one call to `step` is 1/60 s. Only `active` particles take part.
- * `hole` ({ left, right }) is a gap in the floor.
  */
 export function createSim(count, width, height, options = {}) {
-  const { radius = RADIUS, softness = 1, maxSpeed = MAX_SPEED, hole = null } = options;
+  const { radius = RADIUS, softness = 1, maxSpeed = MAX_SPEED } = options;
   const x = new Float32Array(count);
   const y = new Float32Array(count);
   const vx = new Float32Array(count);
@@ -133,8 +132,7 @@ export function createSim(count, width, height, options = {}) {
         vx[i] = -Math.abs(vx[i]) * WALL_BOUNCE;
       }
       // No ceiling: spray may leave the top and fall back in.
-      const overHole = hole && x[i] > hole.left && x[i] < hole.right;
-      if (y[i] > height - 1 && !overHole) {
+      if (y[i] > height - 1) {
         y[i] = height - 1;
         vy[i] = -Math.abs(vy[i]) * WALL_BOUNCE;
       }

@@ -24,7 +24,7 @@ import {
   getBioLines,
   runBoot,
 } from '../assets/terminal/boot.js';
-import { buildWall } from '../assets/terminal/drain.js';
+import { buildWall, drainPlan, flowToDrain } from '../assets/terminal/drain.js';
 import { CONTOUR, createSim, splat } from '../assets/terminal/fluid.js';
 
 describe('fs.js', () => {
@@ -526,14 +526,36 @@ describe('fluid.js', () => {
     assert.equal(sim.y[1], 20);
   });
 
-  it('water leaves through a hole in the floor, and only there', () => {
-    const sim = createSim(2, 200, 100, { hole: { left: 90, right: 110 } });
-    sim.x.set([100, 30]);
-    sim.y.fill(50);
-    sim.active.fill(1);
-    for (let s = 0; s < 60; s += 1) sim.step();
-    assert.ok(sim.y[0] > 110);
-    assert.ok(sim.y[1] <= 100);
+  it('drains the pool to a film before the film pulls in to the cursor', () => {
+    let last = { level: 1, extent: 1 };
+    for (let ms = 0; ms <= 4000; ms += 50) {
+      const now = drainPlan(ms);
+      assert.ok(now.level <= last.level && now.extent <= last.extent, 'water came back');
+      assert.ok(now.extent === 1 || now.level === 0, 'retreats while still deep');
+      last = now;
+    }
+    assert.deepEqual(last, { level: 0, extent: 0 });
+  });
+
+  it('draining water keeps a level surface instead of heaping up around the drain', () => {
+    const W = 600;
+    const H = 300;
+    const n = 1500;
+    const sim = createSim(n, W, H, { softness: 2 });
+    for (let i = 0; i < n; i += 1) {
+      sim.x[i] = 4 + (i % 75) * 8;
+      sim.y[i] = H - 4 - Math.floor(i / 75) * 8;
+      sim.active[i] = 1;
+    }
+    // The floor is closed, so only the shape of the pool is under test.
+    for (let s = 0; s < 400; s += 1) {
+      for (let i = 0; i < n; i += 1) flowToDrain(sim, i, 100, H + 24, 30, 1);
+      sim.step();
+    }
+    const surface = (from, to) =>
+      H - Math.min(...[...sim.y].filter((_, i) => sim.x[i] >= from && sim.x[i] < to));
+    const [nearSide, farSide] = [surface(150, 250), surface(450, 550)];
+    assert.ok(farSide > nearSide * 0.4, `heaped up: ${nearSide} vs ${farSide}`);
   });
 
   it('packs source text into a full wall', () => {
