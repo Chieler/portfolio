@@ -84,8 +84,25 @@ function updatePromptLabel() {
   promptInput.placeholder = getPromptHint(cwd);
 }
 
-function scrollToBottom() {
-  outputEl.scrollTop = outputEl.scrollHeight;
+function scrollToBottom(behavior = 'instant') {
+  outputEl.scrollTo({ top: outputEl.scrollHeight, behavior });
+}
+
+/** Ease in everything printed after `mark` (the last line before it), top line first. */
+function settleIn(mark) {
+  if (reducedMotion) {
+    scrollToBottom();
+    return;
+  }
+  let delay = 0;
+  for (let node = mark ? mark.nextElementSibling : outputEl.firstElementChild; node; node = node.nextElementSibling) {
+    node.animate(
+      [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 180, delay, easing: 'ease-out', fill: 'backwards' },
+    );
+    delay = Math.min(delay + 40, 160);
+  }
+  scrollToBottom('smooth');
 }
 
 function echoPrompt(commandText) {
@@ -303,12 +320,14 @@ function runCommand(rawCmd, opts = {}) {
 
   if (!cmd) {
     if (!opts.skipEmptyEcho) {
+      const mark = outputEl.lastElementChild;
       echoPrompt('');
-      scrollToBottom();
+      settleIn(mark);
     }
     return;
   }
 
+  const mark = outputEl.lastElementChild;
   echoPrompt(cmd);
 
   if (!opts.skipHistory && history[history.length - 1] !== cmd) {
@@ -368,10 +387,11 @@ function runCommand(rawCmd, opts = {}) {
     }
   }
 
-  scrollToBottom();
-
   if (result.intent?.type === 'melt') {
+    scrollToBottom(); // the fluid reads the text where it stands, so it cannot be moving
     melt(meltOrigin);
+  } else {
+    settleIn(mark);
   }
 }
 
