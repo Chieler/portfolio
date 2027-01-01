@@ -24,6 +24,7 @@ import {
   getBioLines,
   runBoot,
 } from '../assets/terminal/boot.js';
+import { buildWall } from '../assets/terminal/drain.js';
 import { CONTOUR, createSim, splat } from '../assets/terminal/fluid.js';
 
 describe('fs.js', () => {
@@ -523,5 +524,20 @@ describe('fluid.js', () => {
     for (let s = 0; s < 10; s += 1) sim.step();
     assert.ok(sim.y[0] > 25);
     assert.equal(sim.y[1], 20);
+  });
+
+  it('water leaves through a hole in the floor, and only there', () => {
+    const sim = createSim(2, 200, 100, { hole: { left: 90, right: 110 } });
+    sim.x.set([100, 30]);
+    sim.y.fill(50);
+    sim.active.fill(1);
+    for (let s = 0; s < 60; s += 1) sim.step();
+    assert.ok(sim.y[0] > 110);
+    assert.ok(sim.y[1] <= 100);
+  });
+
+  it('packs source text into a full wall', () => {
+    const wall = buildWall('let a;\n\n  // — b', 5, 3);
+    assert.deepEqual(wall, ['let a', '; // ', 'b let']);
   });
 });

@@ -192,7 +192,7 @@ a {
   touch-action: none;
 }
 
-.fluid-layer.is-pouring {
+.fluid-layer.is-draining {
   pointer-events: none;
 }
 

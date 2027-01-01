@@ -8,6 +8,7 @@ import { executeCommand, autocomplete, getPromptHint } from './shell.js';
 import { runBoot } from './boot.js';
 import { createViewerManager } from './viewers.js';
 import { createFluid } from './fluid.js';
+import { drainWall } from './drain.js';
 
 try {
   sessionStorage.setItem('portfolio_view', 'terminal');
@@ -572,16 +573,23 @@ async function streamLines(node, text, msPerLine, signal) {
   }
 }
 
-// The pour plays once per session, so coming back from classic view stays quick.
-function shouldPourBanner() {
-  if (reducedMotion || bootController.signal.aborted) return false;
+// The intro plays once per session, so coming back from classic view stays quick.
+function shouldPlayIntro() {
+  if (reducedMotion) return false;
   try {
-    if (sessionStorage.getItem('fluid_poured')) return false;
-    sessionStorage.setItem('fluid_poured', '1');
+    if (sessionStorage.getItem('intro_played')) return false;
+    sessionStorage.setItem('intro_played', '1');
   } catch {
     // Without storage it simply plays every time.
   }
   return true;
+}
+
+const intro = shouldPlayIntro();
+if (intro) {
+  // The page is laid out unseen behind the wall of characters; the hint waits for the drain.
+  outputEl.classList.add('is-melted');
+  promptInput.placeholder = '';
 }
 
 runBoot(
@@ -589,6 +597,10 @@ runBoot(
     onBootLine: async (line) => {
       const row = el('div', 'boot-line');
       outputEl.append(row);
+      if (intro) {
+        row.textContent = line;
+        return;
+      }
       await typeOut(row, line, 16, bootController.signal);
       scrollToBottom();
     },
@@ -597,34 +609,35 @@ runBoot(
       const asciiEl = el('pre', 'ascii-banner');
       const roleEl = el('div', 'bio-role');
       const taglineEl = el('p', 'bio-tagline');
-      wrap.append(asciiEl, roleEl, taglineEl);
-      outputEl.append(wrap);
-
-      if (shouldPourBanner()) {
-        // Lay the banner out unseen, then let the fluid pour in and freeze into it.
-        asciiEl.classList.add('is-melted');
-        asciiEl.textContent = ascii;
-        await Promise.race([document.fonts?.ready, sleepAbortable(800, bootController.signal)]);
-        await fluid.start({
-          root: asciiEl,
-          pour: true,
-          holdMs: 1700,
-          signal: bootController.signal,
-        });
-        asciiEl.classList.remove('is-melted');
-      } else {
-        await streamLines(asciiEl, ascii, 45, bootController.signal);
-      }
-      asciiEl.title = 'click to melt';
-      await typeOut(roleEl, bio.role, 14, bootController.signal);
-      await typeOut(taglineEl, bio.tagline, 9, bootController.signal);
-
       const linksRow = el('div', 'bio-links');
       for (const link of bio.links) {
         linksRow.append(makeExternalLink(link.url, link.label));
       }
-      wrap.append(linksRow);
-      scrollToBottom();
+      wrap.append(asciiEl, roleEl, taglineEl);
+      outputEl.append(wrap);
+
+      if (intro) {
+        asciiEl.textContent = ascii;
+        roleEl.textContent = bio.role;
+        taglineEl.textContent = bio.tagline;
+        wrap.append(linksRow);
+        scrollToBottom();
+        await Promise.race([document.fonts?.ready, sleepAbortable(800, bootController.signal)]);
+        await drainWall({
+          host: terminalEl,
+          output: outputEl,
+          caret: promptInput,
+          signal: bootController.signal,
+        });
+        updatePromptLabel();
+      } else {
+        await streamLines(asciiEl, ascii, 45, bootController.signal);
+        await typeOut(roleEl, bio.role, 14, bootController.signal);
+        await typeOut(taglineEl, bio.tagline, 9, bootController.signal);
+        wrap.append(linksRow);
+        scrollToBottom();
+      }
+      asciiEl.title = 'click to melt';
     },
     onDone: () => {
       bootDone = true;
@@ -637,7 +650,7 @@ runBoot(
     },
   },
   {
-    reducedMotion,
+    reducedMotion: reducedMotion || intro, // the intro paces itself
     width: window.innerWidth,
     signal: bootController.signal,
   },

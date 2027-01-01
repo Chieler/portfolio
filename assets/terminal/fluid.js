@@ -21,9 +21,14 @@ const GRAVITY = 0.34; // px per step^2, at 60 steps per second
 const MAX_SPEED = 15;
 const MAX_PUSH = 1.6; // keeps tightly set text from bursting when it melts
 const WALL_BOUNCE = 0.35;
+const MAX_NEIGHBOURS = 40; // bounds the work when particles are crushed together
 
-/** Particle solver in pixel units; one call to `step` is 1/60 s. Only `active` particles take part. */
-export function createSim(count, width, height) {
+/**
+ * Particle solver in pixel units; one call to `step` is 1/60 s. Only `active` particles take part.
+ * `hole` ({ left, right }) is a gap in the floor.
+ */
+export function createSim(count, width, height, options = {}) {
+  const { radius = RADIUS, softness = 1, maxSpeed = MAX_SPEED, hole = null } = options;
   const x = new Float32Array(count);
   const y = new Float32Array(count);
   const vx = new Float32Array(count);
@@ -33,14 +38,14 @@ export function createSim(count, width, height) {
   const px = new Float32Array(count);
   const py = new Float32Array(count);
   const next = new Int32Array(count);
-  const cols = Math.ceil(width / RADIUS) + 1;
-  const rows = Math.ceil(height / RADIUS) + 1;
+  const cols = Math.ceil(width / radius) + 1;
+  const rows = Math.ceil(height / radius) + 1;
   const heads = new Int32Array(cols * rows);
   const near = new Int32Array(count);
   const nearQ = new Float32Array(count);
 
-  const colOf = (v) => Math.min(cols - 1, Math.max(0, Math.floor(v / RADIUS)));
-  const rowOf = (v) => Math.min(rows - 1, Math.max(0, Math.floor(v / RADIUS)));
+  const colOf = (v) => Math.min(cols - 1, Math.max(0, Math.floor(v / radius)));
+  const rowOf = (v) => Math.min(rows - 1, Math.max(0, Math.floor(v / radius)));
 
   function buildGrid() {
     heads.fill(-1);
@@ -61,12 +66,12 @@ export function createSim(count, width, height) {
     for (let r = Math.max(0, r0 - 1); r <= Math.min(rows - 1, r0 + 1); r += 1) {
       for (let c = Math.max(0, c0 - 1); c <= Math.min(cols - 1, c0 + 1); c += 1) {
         for (let j = heads[r * cols + c]; j !== -1; j = next[j]) {
-          if (j === i) continue;
+          if (j === i || found === MAX_NEIGHBOURS) continue;
           const dx = x[j] - x[i];
           const dy = y[j] - y[i];
           const d2 = dx * dx + dy * dy;
-          if (d2 >= RADIUS * RADIUS) continue;
-          const q = 1 - Math.sqrt(d2) / RADIUS;
+          if (d2 >= radius * radius) continue;
+          const q = 1 - Math.sqrt(d2) / radius;
           density += q * q;
           nearDensity += q * q * q;
           near[found] = j;
@@ -77,8 +82,8 @@ export function createSim(count, width, height) {
     }
 
     // Clamping at zero drops surface tension, so spray stays loose instead of beading up.
-    const pressure = Math.max(0, STIFFNESS * (density - REST_DENSITY));
-    const nearPressure = NEAR_STIFFNESS * nearDensity;
+    const pressure = Math.max(0, (STIFFNESS / softness) * (density - REST_DENSITY));
+    const nearPressure = (NEAR_STIFFNESS / softness) * nearDensity;
     for (let n = 0; n < found; n += 1) {
       const j = near[n];
       const q = nearQ[n];
@@ -118,8 +123,8 @@ export function createSim(count, width, height) {
     }
     for (let i = 0; i < count; i += 1) {
       if (!active[i]) continue;
-      vx[i] = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, x[i] - px[i]));
-      vy[i] = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, y[i] - py[i]));
+      vx[i] = Math.max(-maxSpeed, Math.min(maxSpeed, x[i] - px[i]));
+      vy[i] = Math.max(-maxSpeed, Math.min(maxSpeed, y[i] - py[i]));
       if (x[i] < 1) {
         x[i] = 1;
         vx[i] = Math.abs(vx[i]) * WALL_BOUNCE;
@@ -128,19 +133,20 @@ export function createSim(count, width, height) {
         vx[i] = -Math.abs(vx[i]) * WALL_BOUNCE;
       }
       // No ceiling: spray may leave the top and fall back in.
-      if (y[i] > height - 1) {
+      const overHole = hole && x[i] > hole.left && x[i] < hole.right;
+      if (y[i] > height - 1 && !overHole) {
         y[i] = height - 1;
         vy[i] = -Math.abs(vy[i]) * WALL_BOUNCE;
       }
     }
   }
 
-  function stir(cx, cy, dx, dy, radius) {
+  function stir(cx, cy, dx, dy, reach) {
     for (let i = 0; i < count; i += 1) {
       if (!active[i]) continue;
       const d = Math.hypot(x[i] - cx, y[i] - cy);
-      if (d >= radius) continue;
-      const f = 1 - d / radius;
+      if (d >= reach) continue;
+      const f = 1 - d / reach;
       vx[i] += dx * f;
       vy[i] += dy * f;
     }
@@ -165,15 +171,15 @@ export function splat(mask, cols, rows, cellW, cellH, x, y, onCell) {
 
 const SPRING = 0.17; // critically damped pull home, per step
 const MELT_SPEED = 0.9; // px per ms the melt front travels
-const POUR_MS = 750;
-const POUR_SPEED = 11; // px per step
 const FREEZE_SWEEP_MS = 320;
 const LETTER_MS = 260; // how long a freed character keeps its shape
 const IDLE_FREEZE_MS = 20000;
-const STEP_MS = 1000 / 60;
+export const STEP_MS = 1000 / 60;
 
-function readGlyphs(root, box) {
+/** Every visible character under `root`: where it sits relative to `box`, and how to paint it there. */
+export function readGlyphs(root, box, ctx) {
   const glyphs = [];
+  const ascents = new Map();
   const range = document.createRange();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -183,6 +189,10 @@ function readGlyphs(root, box) {
     if (all.bottom < box.top || all.top > box.bottom) continue;
     const style = getComputedStyle(node.parentElement);
     const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    if (!ascents.has(font)) {
+      ctx.font = font;
+      ascents.set(font, ctx.measureText('M').fontBoundingBoxAscent);
+    }
     for (let i = 0; i < node.data.length; i += 1) {
       if (/\s/.test(node.data[i])) continue;
       range.setStart(node, i);
@@ -197,12 +207,28 @@ function readGlyphs(root, box) {
         w: r.width,
         h: r.height,
         font,
+        baseline: ascents.get(font),
         color: style.color,
         alpha: Number(style.opacity),
       });
     }
   }
   return glyphs;
+}
+
+/** A transparent canvas over the top of the terminal, drawn in CSS pixels. */
+export function createLayer(width, height) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.className = 'fluid-layer';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  ctx?.scale(dpr, dpr);
+  return { canvas, ctx };
 }
 
 /**
@@ -213,30 +239,19 @@ export function createFluid({ host, output }) {
   let run = null;
 
   /**
-   * Turn `root`'s visible characters into fluid. Resolves once they are text again.
-   * `pour` sends them in from above and lets them freeze by themselves after `holdMs`;
-   * otherwise they melt in place, outwards from `origin` (client coordinates).
+   * Melt the visible characters in place, outwards from `origin` (client coordinates).
+   * Resolves once they are text again.
    */
-  function start({ root = output, pour = false, origin = null, holdMs = Infinity, signal } = {}) {
+  function start({ origin = null } = {}) {
     stop();
-    if (signal?.aborted) return Promise.resolve();
     const box = output.getBoundingClientRect();
-    root.classList.remove('is-melted', 'is-refrozen'); // so the real colours can be read
-    const glyphs = readGlyphs(root, box);
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!glyphs.length || !ctx) return Promise.resolve();
-
     const W = output.clientWidth;
     const H = output.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.className = pour ? 'fluid-layer is-pouring' : 'fluid-layer';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    canvas.style.width = `${W}px`;
-    canvas.style.height = `${H}px`;
-    ctx.scale(dpr, dpr);
+    const { canvas, ctx } = createLayer(W, H);
+    if (!ctx) return Promise.resolve();
+    output.classList.remove('is-refrozen');
+    const glyphs = readGlyphs(output, box, ctx);
+    if (!glyphs.length) return Promise.resolve();
 
     const outputStyle = getComputedStyle(output);
     const cellFont = `500 ${outputStyle.fontSize} ${outputStyle.fontFamily}`;
@@ -247,18 +262,9 @@ export function createFluid({ host, output }) {
     const rows = Math.ceil(H / cellH);
     const gridTop = H - rows * cellH; // whole rows sit on the floor
 
-    const ascents = new Map();
-    for (const g of glyphs) {
-      if (!ascents.has(g.font)) {
-        ctx.font = g.font;
-        ascents.set(g.font, ctx.measureText('M').fontBoundingBoxAscent);
-      }
-      g.baseline = ascents.get(g.font);
-    }
-
     // Sparse screens get more particles per character so there is still enough water.
     const wanted = (cols * rows * 0.3) / glyphs.length;
-    const per = Math.max(2, Math.min(pour ? 5 : 3, Math.round(wanted)));
+    const per = Math.max(2, Math.min(3, Math.round(wanted)));
     const count = glyphs.length * per;
     const sim = createSim(count, W, H);
     const homeX = new Float32Array(count);
@@ -270,28 +276,16 @@ export function createFluid({ host, output }) {
       : { x: 0, y: H };
     const homeRight = Math.max(...glyphs.map((g) => g.x)) || 1;
 
-    // Wide enough to pass the water at rest density; any narrower and it bursts into spray.
-    const spout = (count * cellW * cellH) / 2 / ((POUR_MS / STEP_MS) * POUR_SPEED);
-
     for (let i = 0; i < count; i += 1) {
       const g = glyphs[Math.floor(i / per)];
       const slot = i % per;
       homeX[i] = g.x + g.w * (slot % 2 ? 0.7 : 0.3);
       homeY[i] = g.y + (g.h * (slot + 0.5)) / per;
       pullAt[i] = (g.x / homeRight) * FREEZE_SWEEP_MS;
-      if (pour) {
-        const t = Math.random();
-        freeAt[i] = t * POUR_MS;
-        sim.x[i] = W * 0.62 + (Math.random() - 0.5) * spout;
-        sim.y[i] = -10 - Math.random() * POUR_SPEED;
-        sim.vx[i] = -3 - 1.5 * Math.sin(t * 9);
-        sim.vy[i] = POUR_SPEED;
-      } else {
-        const d = Math.hypot(homeX[i] - from.x, homeY[i] - from.y);
-        freeAt[i] = d / MELT_SPEED + Math.random() * 140;
-        sim.x[i] = homeX[i];
-        sim.y[i] = homeY[i];
-      }
+      const d = Math.hypot(homeX[i] - from.x, homeY[i] - from.y);
+      freeAt[i] = d / MELT_SPEED + Math.random() * 140;
+      sim.x[i] = homeX[i];
+      sim.y[i] = homeY[i];
     }
 
     // The first character lets go right away, however far off the origin is.
@@ -299,7 +293,7 @@ export function createFluid({ host, output }) {
     for (let i = 0; i < count; i += 1) freeAt[i] -= firstFree;
 
     host.append(canvas);
-    root.classList.add('is-melted');
+    output.classList.add('is-melted');
 
     const mask = new Uint8Array(cols * rows);
     const tint = new Int32Array(cols * rows);
@@ -324,10 +318,10 @@ export function createFluid({ host, output }) {
           if (!sim.active[i] && clock >= freeAt[i]) sim.active[i] = 1;
         }
         const idle = clock - idleSince > IDLE_FREEZE_MS;
-        if (clock >= holdMs || idle) freeze();
+        if (idle) freeze();
       }
       // A slow tilt keeps the pool lapping instead of going flat.
-      sim.step(pour ? 0 : Math.sin(clock / 1100) * 0.05);
+      sim.step(Math.sin(clock / 1100) * 0.05);
       if (!freezing) return false;
 
       let settled = true;
@@ -360,7 +354,7 @@ export function createFluid({ host, output }) {
         const pulled = freezing && clock - freezeStart >= pullAt[i];
         const isLetter = pulled
           ? Math.abs(offX) + Math.abs(offY) < cellH
-          : !pour && clock - freeAt[i] < LETTER_MS;
+          : clock - freeAt[i] < LETTER_MS;
         if (isLetter) {
           if (i % per) continue;
           if (font !== g.font) {
@@ -415,10 +409,9 @@ export function createFluid({ host, output }) {
       cancelAnimationFrame(frame);
       document.removeEventListener('keydown', onKey, true);
       window.removeEventListener('resize', finish);
-      signal?.removeEventListener('abort', finish);
       canvas.remove();
-      root.classList.replace('is-melted', 'is-refrozen');
-      setTimeout(() => root.classList.remove('is-refrozen'), 300);
+      output.classList.replace('is-melted', 'is-refrozen');
+      setTimeout(() => output.classList.remove('is-refrozen'), 300);
       run = null;
       resolveDone();
     }
@@ -428,35 +421,32 @@ export function createFluid({ host, output }) {
       freeze();
     }
 
-    if (!pour) {
-      const at = (e) => ({ x: e.clientX - box.left, y: e.clientY - box.top });
-      let travelled = 0;
-      canvas.addEventListener('pointerdown', (e) => {
-        pointer = at(e);
-        travelled = 0;
-        canvas.setPointerCapture(e.pointerId);
-      });
-      canvas.addEventListener('pointermove', (e) => {
-        const p = at(e);
-        if (pointer) {
-          const dx = p.x - pointer.x;
-          const dy = p.y - pointer.y;
-          travelled += Math.hypot(dx, dy);
-          const cap = (v) => Math.max(-9, Math.min(9, v * 0.45));
-          sim.stir(p.x, p.y, cap(dx), cap(dy), 70);
-        }
-        pointer = p;
-        idleSince = clock;
-      });
-      // A click or tap freezes; a drag only stirs.
-      canvas.addEventListener('click', () => {
-        if (travelled < 8) freeze();
-      });
-      canvas.addEventListener('wheel', freeze, { passive: true });
-      document.addEventListener('keydown', onKey, true);
-    }
+    const at = (e) => ({ x: e.clientX - box.left, y: e.clientY - box.top });
+    let travelled = 0;
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer = at(e);
+      travelled = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const p = at(e);
+      if (pointer) {
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        travelled += Math.hypot(dx, dy);
+        const cap = (v) => Math.max(-9, Math.min(9, v * 0.45));
+        sim.stir(p.x, p.y, cap(dx), cap(dy), 70);
+      }
+      pointer = p;
+      idleSince = clock;
+    });
+    // A click or tap freezes; a drag only stirs.
+    canvas.addEventListener('click', () => {
+      if (travelled < 8) freeze();
+    });
+    canvas.addEventListener('wheel', freeze, { passive: true });
+    document.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', finish);
-    signal?.addEventListener('abort', finish, { once: true });
 
     run = { finish };
     draw();
