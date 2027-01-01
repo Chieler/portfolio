@@ -387,6 +387,10 @@ function runCommand(rawCmd, opts = {}) {
     }
   }
 
+  if (result.intent?.type === 'reboot') {
+    window.location.reload(); // a reload always replays the intro
+  }
+
   if (result.intent?.type === 'melt') {
     scrollToBottom(); // the fluid reads the text where it stands, so it cannot be moving
     melt(meltOrigin);
@@ -406,7 +410,7 @@ async function melt(origin) {
     return;
   }
   const done = fluid.start({ origin });
-  promptInput.placeholder = 'stir it · click or type to freeze';
+  promptInput.placeholder = 'stir it · type to freeze';
   await done;
   if (!fluid.isRunning()) updatePromptLabel();
 }
@@ -527,7 +531,11 @@ const skipBoot = () => {
 };
 
 document.addEventListener('keydown', skipBoot, { once: true });
-document.addEventListener('pointerdown', skipBoot, { once: true });
+// Any key skips the intro, but a click only splashes it: vanishing on a click looks like a bug.
+const skipTyping = () => {
+  if (!intro) skipBoot();
+};
+document.addEventListener('pointerdown', skipTyping, { once: true });
 
 const reducedMotion =
   typeof window.matchMedia === 'function' &&
@@ -665,7 +673,7 @@ runBoot(
     onDone: () => {
       bootDone = true;
       document.removeEventListener('keydown', skipBoot);
-      document.removeEventListener('pointerdown', skipBoot);
+      document.removeEventListener('pointerdown', skipTyping);
 
       runCommand('ls', { skipHistory: true });
       scrollToBottom();

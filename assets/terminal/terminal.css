@@ -193,7 +193,7 @@ a {
 }
 
 .fluid-layer.is-draining {
-  pointer-events: none;
+  cursor: default;
 }
 
 .is-melted,

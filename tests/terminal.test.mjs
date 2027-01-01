@@ -480,6 +480,11 @@ describe('fluid.js', () => {
     assert.equal(autocomplete('me', HOME).completed, 'melt ');
   });
 
+  it('reboot is a command, completes, and asks the page to reload', () => {
+    assert.deepEqual(executeCommand('reboot', { cwd: HOME }).intent, { type: 'reboot' });
+    assert.equal(autocomplete('reb', HOME).completed, 'reboot ');
+  });
+
   it('draws contour characters that match the filled corners', () => {
     const mask = new Uint8Array(9);
     // One particle on the corner shared by the four top-left cells of a 3x3 grid.

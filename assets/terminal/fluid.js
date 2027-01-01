@@ -171,7 +171,8 @@ const SPRING = 0.17; // critically damped pull home, per step
 const MELT_SPEED = 0.9; // px per ms the melt front travels
 const FREEZE_SWEEP_MS = 320;
 const LETTER_MS = 260; // how long a freed character keeps its shape
-const IDLE_FREEZE_MS = 20000;
+const IDLE_FREEZE_MS = 8000; // left alone this long, it turns back into text by itself
+export const SPLASH = { lift: -12, reach: 90 }; // what a click does to the water
 export const STEP_MS = 1000 / 60;
 
 /** Every visible character under `root`: where it sits relative to `box`, and how to paint it there. */
@@ -438,9 +439,10 @@ export function createFluid({ host, output }) {
       pointer = p;
       idleSince = clock;
     });
-    // A click or tap freezes; a drag only stirs.
-    canvas.addEventListener('click', () => {
-      if (travelled < 8) freeze();
+    // A click or tap splashes; a drag only stirs.
+    canvas.addEventListener('click', (e) => {
+      idleSince = clock;
+      if (travelled < 8) sim.stir(at(e).x, at(e).y, 0, SPLASH.lift, SPLASH.reach);
     });
     canvas.addEventListener('wheel', freeze, { passive: true });
     document.addEventListener('keydown', onKey, true);

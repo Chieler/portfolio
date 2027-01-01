@@ -24,6 +24,7 @@ export const COMMANDS = Object.freeze([
   'open',
   'bash',
   'melt',
+  'reboot',
 ]);
 
 const PROJECTS_BY_ID = Object.fromEntries(PROJECTS.map(p => [p.id, p]));
@@ -44,6 +45,7 @@ const HELP_REFERENCE = [
   '  open <target>     open a link (github, linkedin, email, resume) or project',
   '  ./launch.sh       run a project interactive viewer',
   '  melt              turn the text on screen into fluid',
+  '  reboot            restart the page and replay the intro',
   '  clear             clear terminal output',
   '  help              show this command reference',
 ].join('\n');
@@ -361,6 +363,8 @@ function handleHelp(_args, cwd) {
         { cmd: 'open motion' },
         ' · ',
         { cmd: 'melt' },
+        ' · ',
+        { cmd: 'reboot' },
       ]),
     ],
     intent: null,
@@ -410,6 +414,11 @@ const HANDLERS = {
       { type: 'text', text: "after Yusuke Endoh's ASCII fluid (endoh1, IOCCC 2012)", tone: 'dim' },
     ],
     intent: { type: 'melt' },
+  }),
+  reboot: (_args, cwd) => ({
+    cwd,
+    blocks: [{ type: 'text', text: 'rebooting...', tone: 'dim' }],
+    intent: { type: 'reboot' },
   }),
   bash: (args, cwd, state) => {
     if (!args[0]) {

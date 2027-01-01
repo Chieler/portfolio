@@ -4,7 +4,7 @@
  * fall; once the water has left them they turn into that text.
  */
 
-import { CONTOUR, STEP_MS, createLayer, createSim, readGlyphs, splat } from './fluid.js';
+import { SPLASH, CONTOUR, STEP_MS, createLayer, createSim, readGlyphs, splat } from './fluid.js';
 
 const MAX_CELLS = 7000; // larger screens get larger characters instead of more of them
 const WALL_MS = 550; // time to take the wall in before it cracks
@@ -295,6 +295,10 @@ export function drainWall({ host, output, prompt, caret, signal }) {
 
     window.addEventListener('resize', finish);
     signal?.addEventListener('abort', finish, { once: true });
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); // keeps the focus where it is
+      sim.stir(e.clientX - box.left, e.clientY - box.top, 0, SPLASH.lift, SPLASH.reach);
+    });
     host.append(canvas);
     draw();
     frame = requestAnimationFrame(tick);
